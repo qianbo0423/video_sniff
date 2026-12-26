@@ -1,12 +1,24 @@
-# 视频监控网络抓包分析工具（sniff_qt6）
+# Video Sniff
 
 **简体中文** | [English](README.en.md)
 
-**抓包后直接播放摄像头视频，无需先导出文件。** 也可以打开已有的 PCAP 抓包文件，回放其中的 RTP 视频流。
+**用一句中文或英文指令抓取摄像头的视频包，双击识别出的媒体流就能直接回放。**
+
+## 核心功能
+
+- **自然语言抓包**。输入 `抓摄像头 192.168.1.4 的视频` 即可指定摄像头，无需手写 BPF 规则。指令在本地解析。
+- **视频回放**。自动识别 RTP 媒体流，直接播放 H.264、H.265 视频，无需先导出文件。
+- **离线分析**。打开已有的 PCAP 或 PCAPNG 文件，查看协议详情、追踪会话并回放视频。
+- **媒体导出**。选择一条或多条流，导出 PS、H.264、H.265 或 AAC 文件。
+- **AI 助手接入**。通过 [MCP Server](mcp/README.md) 让 AI 助手分析抓包文件或发起实时抓包。
+
+支持 Windows 和 Linux。
 
 在“停止”右侧的语言下拉框中选择 **简体中文** 或 **English**，界面立即切换。下次启动时会保留你的选择。
 
 ## 从抓包到播放
+
+**Windows 用户**使用 Npcap 实时抓包前，请先[下载并安装 Npcap](https://npcap.com/#download)。选择 **Npcap Installer**，安装时勾选 **WinPcap API-compatible Mode**。运行程序无需下载 SDK。
 
 1. **抓取视频**。选择网卡，输入 `抓摄像头 192.168.1.4 的视频`（替换为实际 IP），按 Enter 开始抓包，再打开摄像头预览。已有抓包文件可直接打开，跳到下一步。
 2. **找到视频流**。点击工具栏的 **媒体流**，在列表中找到目标摄像头的 H.264 或 H.265 视频流。
@@ -18,8 +30,6 @@
    ![在播放器中回放选中的 RTP 视频流](pic/play.png)
 
 如果列表里没有视频流，请检查是否抓到了 RTP 媒体包。只抓 TCP 554 端口可能遗漏通过 UDP 传输的视频。
-
-本工具基于 Qt 6 Widgets，支持 Windows 和 Linux。可以用中英文指令抓包，也可以通过 [MCP Server](mcp/README.md) 让 AI 助手分析抓包文件或发起实时抓包。
 
 ## 用自然语言抓包
 
@@ -203,16 +213,16 @@ mingw32-make -j8
 生成：`qt6/bin/sniff_qt6.exe`。首次部署或 Qt 更新后执行精简部署（只保留程序实际使用的 DLL 与插件，约 28 MB）：
 
 ```powershell
-windeployqt --release --no-translations --no-quick-import --no-system-d3d-compiler --no-system-dxc-compiler --no-opengl-sw --no-network --no-svg --skip-plugin-types tls,networkinformation,generic,styles,iconengines --exclude-plugins qgif,qjpeg,qsvg qt6\bin\sniff_qt6.exe
+windeployqt --release --no-translations --no-quick-import --no-system-d3d-compiler --no-system-dxc-compiler --no-opengl-sw --no-svg --skip-plugin-types tls,networkinformation,generic,styles,iconengines --exclude-plugins qgif,qjpeg,qsvg qt6\bin\sniff_qt6.exe
 ```
 
 精简部署后保留的运行时文件：
 
-- `Qt6Core.dll`、`Qt6Gui.dll`、`Qt6Widgets.dll`
+- `Qt6Core.dll`、`Qt6Gui.dll`、`Qt6Widgets.dll`、`Qt6Network.dll`
 - `libgcc_s_seh-1.dll`、`libstdc++-6.dll`、`libwinpthread-1.dll`
 - `platforms/qwindows.dll`、`imageformats/qico.dll`
 
-说明：程序不依赖 Qt Quick、Qt Network、Qt Svg 或 D3D/DXC 着色器编译器，因此不部署 `dxcompiler.dll`（约 21 MB）、`Qt6Network.dll`、`Qt6Svg.dll` 以及无关插件。若需要单文件/静态构建，需要使用 Qt 源码以 `-static` 自行编译 Qt 静态库，当前官方 MinGW 安装包仅提供动态库；且 Npcap 的 `wpcap.dll` 仍需在运行环境安装。
+说明：程序需要 `Qt6Network.dll` 和 `D3DCompiler_47.dll`。上述命令假定目标系统已提供后者，可省略 `dxcompiler.dll`（约 21 MB）、`Qt6Svg.dll` 及无关插件。若需要单文件/静态构建，需要使用 Qt 源码以 `-static` 自行编译 Qt 静态库，当前官方 MinGW 安装包仅提供动态库；且 Npcap 的 `wpcap.dll` 仍需在运行环境安装。
 
 ### Linux（Ubuntu / Debian）
 

@@ -1,12 +1,24 @@
-# Video Sniff — Packet analysis for IP cameras
+# Video Sniff
 
 [简体中文](README.md) | **English**
 
-**Play camera video directly from captured packets without exporting a video file.** You can also open a saved PCAP and replay the RTP video it contains.
+**Capture IP camera traffic with a plain English or Chinese command, then double-click a detected stream to play the video.**
+
+## Key features
+
+- **Natural language capture.** Type `Capture video from camera 192.168.1.4` without writing a BPF filter. Commands are processed locally.
+- **Video playback.** Automatically detect RTP streams and play H.264 or H.265 video without exporting it first.
+- **Offline analysis.** Open PCAP or PCAPNG files to inspect protocol details, follow sessions and replay video.
+- **Media export.** Export one or more streams as PS, H.264, H.265 or AAC files.
+- **AI integration.** Connect an AI assistant through the [MCP server](mcp/README.md) to analyze saved captures or start a live capture.
+
+Available on Windows and Linux.
 
 Choose **English** or **简体中文** from the list next to **Stop** (停止). The interface switches immediately and remembers your choice on the next launch.
 
 ## From capture to playback
+
+**Windows users** who choose Npcap for live capture should [download and install Npcap](https://npcap.com/#download) first. Choose the **Npcap Installer** and enable **WinPcap API-compatible Mode** during setup. You do not need the SDK to run the app.
 
 1. **Capture the video.** Select an interface, enter `Capture video from camera 192.168.1.4` with your camera’s IP address, and press Enter. Then open the camera preview in your camera client. If you already have a capture file, open it and skip to step 2.
 2. **Find the stream.** Open **Media Streams** on the toolbar and locate the camera’s H.264 or H.265 stream.
@@ -18,8 +30,6 @@ Choose **English** or **简体中文** from the list next to **Stop** (停止). 
    ![Playback of the selected RTP video stream](pic/play.png)
 
 Windows uses Media Foundation and DirectX 11 for H.264 and H.265 playback. On Linux, install VLC, ffplay, or mpv.
-
-Video Sniff also supports English and Chinese capture commands and connects to AI assistants through the [MCP server](mcp/README.md).
 
 ## Capture filters
 
