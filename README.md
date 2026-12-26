@@ -2,7 +2,24 @@
 
 **简体中文** | [English](README.en.md)
 
-一款基于 **Qt 6 Widgets** 开发的桌面抓包与协议分析工具，面向安防视频监控、流媒体排障和网络协议教学场景。软件基于 Npcap / libpcap 抓包，支持 Windows 与 Linux（Ubuntu / Debian），核心解析模块与界面解耦，可实时查看数据包、按协议过滤会话、分析音视频媒体流并导出裸流文件。
+用中文输入 `抓摄像头 192.168.1.4 的视频`，抓到 RTP 包后打开 **媒体流**，双击一条流即可播放。也可以通过 [MCP Server](mcp/README.md) 让 AI 助手分析抓包文件或发起实时抓包。
+
+本工具基于 Qt 6 Widgets，支持 Windows 和 Linux，可用于排查摄像头发现失败、RTSP 建连异常和视频卡顿等问题。
+
+## 用自然语言抓包
+
+选择网卡，在过滤框中输入中文指令，按 **Enter** 开始抓包。请把示例地址换成设备的实际 IP。
+
+| 想查看的流量 | 过滤框输入 |
+| --- | --- |
+| 指定摄像头的视频 | `抓摄像头 192.168.1.4 的视频` |
+| 流媒体会话控制 | `抓 RTSP` |
+| 指定端口 | `抓端口 8080` |
+| 排除广播和组播 | `排除广播和组播` |
+
+程序在本地识别意图，结合规则生成 BPF 和应用层筛选条件。**[模型权重 sniffnl_v2.bin](models/sniffnl_v2.bin) 已随源码公开**（约 96 KiB），构建时自动嵌入程序，无需联网、API 密钥或 MCP 服务。实现见 [推理代码](qt6/src/nlengine/inference.cpp) 和 [过滤条件生成器](qt6/src/nlengine/compiler.cpp)。
+
+过滤框也接受标准 BPF，例如 `host 192.168.1.4`。Windows 下使用中文指令请选择 Npcap 或 pktmon，WinDivert 仅接受其原生过滤语法。
 
 > 详细构建与环境说明见 [`qt6/README.md`](qt6/README.md)。
 
@@ -69,7 +86,12 @@
 
 TCP 流会记忆已识别的 RTSP / SIP / ONVIF / DLNA / HTTPS(TLS) / SNMP 连接，后续分段以“续传”展示，避免一条消息被拆成难以理解的碎片。
 
-### RTP 媒体流识别与导出
+### RTP 媒体流识别、播放与导出
+
+抓包后或打开已有抓包文件后，点击 **媒体流**，双击已识别的流，或选中一行点击 **播放选中流**。一次播放一条，无需手动导出。
+
+- Windows 下 H.264 / H.265 使用 Media Foundation 解码和 DirectX 11 渲染。
+- Linux 下请先安装 VLC、ffplay 或 mpv。若画面不完整，可重新抓取包含关键帧的片段。
 
 点击工具栏 **“媒体流”** 按钮，程序会按 `传输协议 + 五元组 + SSRC` 聚合 RTP 流，自动识别编码并支持多选导出：
 
@@ -98,7 +120,7 @@ TCP 流会记忆已识别的 RTSP / SIP / ONVIF / DLNA / HTTPS(TLS) / SNMP 连�
 
 - 提供 `mcp/server.py`（stdio MCP server），把核心解析能力包装成 6 个 MCP 工具：网卡列表、解析 pcap、协议统计、会话列表、追踪流、实时抓包
 - 底层是复用同一解析引擎的命令行工具 `sniffcli.exe`（`qt6/sniffcli.pro`），各子命令输出 JSON，也可独立使用
-- 构建与配置见 [`mcp/README.md`](mcp/README.md)
+- 例如，可以让助手“按字节数列出这个 pcap 中的会话，追踪流量最大的 TCP 会话”。构建与配置见 [`mcp/README.md`](mcp/README.md)
 
 ### wdcli（WinDivert 扩展工具，可选）
 
@@ -226,7 +248,7 @@ chmod +x qt6/package-linux.sh
 4. **DLNA / 投屏问题排查**：观察 SSDP 发现、设备描述中的设备名称/型号/控制地址，以及 AVTransport 控制动作与 DIDL-Lite 媒体地址
 5. **HTTP / HTTPS / RTSP / DLNA 会话排障**：在数据包列表右键选择“追踪流（整个会话）…”，一次查看请求与响应完整内容；HTTPS 可先看 SNI / ALPN / 握手摘要，再切到十六进制查看原始 TLS 记录
 6. **视频卡顿/花屏分析**：右键 RTP/RTCP 包查看整个会话，结合 RTCP SR/RR 丢包率、抖动、NACK/PLI/FIR 反馈，判断问题在发送端、网络还是接收端
-7. **媒体流留存**：用“媒体流”功能自动识别并导出 PS / H.264 / H.265 / AAC 文件，用于离线播放与进一步分析
+7. **媒体流留存**：在“媒体流”中双击预览，再按需导出 PS / H.264 / H.265 / AAC 文件，用于离线播放与进一步分析
 
 ## 当前限制与后续规划
 
