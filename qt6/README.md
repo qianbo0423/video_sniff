@@ -2,7 +2,7 @@
 
 基于原 MFC 抓包程序重写的 Qt 6 Widgets 界面，核心抓包/解析与界面解耦。
 
-界面截图见上级 [README](../README.md#界面截图)。
+界面截图见上级 [README](../README.zh-CN.md#从抓包到播放)。
 
 ## 环境
 

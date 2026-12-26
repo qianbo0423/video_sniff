@@ -32,7 +32,7 @@ foreach ($f in @("WinDivert.dll", "WinDivert64.sys")) {
 $licenses = New-Item -ItemType Directory -Path (Join-Path $stage "licenses")
 Copy-Item -LiteralPath (Join-Path $wdSdk "LICENSE") -Destination (Join-Path $licenses.FullName "WinDivert.txt")
 Copy-Item -LiteralPath (Join-Path $repo "LICENSE") -Destination $stage
-Copy-Item -LiteralPath (Join-Path $repo "README.en.md") -Destination $stage
+Copy-Item -LiteralPath (Join-Path $repo "README.zh-CN.md") -Destination $stage
 $mingw = Split-Path -Parent (Split-Path -Parent (Get-Command g++.exe).Source)
 foreach ($component in @("gcc", "mingw-w64", "winpthreads")) {
     Copy-Item -LiteralPath (Join-Path $mingw "licenses\$component") -Destination $licenses.FullName -Recurse
@@ -80,7 +80,7 @@ Video Sniff Qt6 v$Version (Windows x64 免安装版)
 说明：
 - WinDivert 模式需要 exe 同目录存在 WinDivert.dll 与 WinDivert64.sys（发行包已包含）。
 - pktmon 模式使用 Windows 自带 Packet Monitor 实时流 SDK（PktMonApi.dll），边抓边实时刷新；本机 127.0.0.1 回环流量请使用 Npcap 回环适配器或 WinDivert。
-- 详细功能说明见 README.md 与 README-qt6.md。
+- 详细功能说明见 README.zh-CN.md 与 README-qt6.md。
 "@
 [System.IO.File]::WriteAllText((Join-Path $stage "USAGE.txt"), $usage, [System.Text.UTF8Encoding]::new($false))
 
