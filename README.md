@@ -7,9 +7,8 @@
 ## Key features
 
 - **Natural language capture.** Type `Capture video from camera 192.168.1.4` without writing a BPF filter. Commands are processed locally.
-- **Video playback.** Automatically detect RTP streams and play H.264 or H.265 video without exporting it first.
+- **Double-click to play, no export required.** Video Sniff automatically detects RTP streams. Double-click a stream to play H.264 or H.265 video. To save a copy, select one or more streams and export them as PS, H.264, H.265 or AAC files.
 - **Offline analysis.** Open PCAP or PCAPNG files to inspect protocol details, follow sessions and replay video.
-- **Media export.** Export one or more streams as PS, H.264, H.265 or AAC files.
 - **AI integration.** Connect an AI assistant through the [MCP server](mcp/README.md) to analyze saved captures or start a live capture.
 
 Available on Windows and Linux.
