@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 #include "dx11player.h"
 
 #include <QCloseEvent>
@@ -142,7 +143,7 @@ struct FrameTexturePool : std::enable_shared_from_this<FrameTexturePool> {
             HRESULT hr = dev->CreateTexture2D(&desc, nullptr, &tex);
             if (FAILED(hr) || !tex) {
                 if (error)
-                    *error = QStringLiteral("创建 NV12 视频帧纹理失败（%1）").arg(hrHex(hr));
+                    *error = QCoreApplication::translate("Sniff", "创建 NV12 视频帧纹理失败（%1）").arg(hrHex(hr));
                 return nullptr;
             }
         }
@@ -203,19 +204,19 @@ public:
         m_device = device;
         device->GetImmediateContext(&m_context);
         if (!m_context) {
-            *error = QStringLiteral("获取 DX11 立即上下文失败");
+            *error = QCoreApplication::translate("Sniff", "获取 DX11 立即上下文失败");
             return false;
         }
         m_framePool = std::make_shared<FrameTexturePool>();
 
         HRESULT hr = MFCreateDXGIDeviceManager(&m_resetToken, &m_devMgr);
         if (FAILED(hr)) {
-            *error = QStringLiteral("MFCreateDXGIDeviceManager 失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "MFCreateDXGIDeviceManager 失败（%1）").arg(hrHex(hr));
             return false;
         }
         hr = m_devMgr->ResetDevice(device, m_resetToken);
         if (FAILED(hr)) {
-            *error = QStringLiteral("DX11 设备管理器初始化失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "DX11 设备管理器初始化失败（%1）").arg(hrHex(hr));
             return false;
         }
 
@@ -226,7 +227,7 @@ public:
         hr = m_mft->ProcessMessage(MFT_MESSAGE_SET_D3D_MANAGER,
                                    reinterpret_cast<ULONG_PTR>(m_devMgr.Get()));
         if (FAILED(hr)) {
-            *error = QStringLiteral("解码器不支持 DX11 设备管理器（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "解码器不支持 DX11 设备管理器（%1）").arg(hrHex(hr));
             return false;
         }
 
@@ -235,17 +236,17 @@ public:
 
         hr = MFCreateVideoSampleAllocatorEx(IID_PPV_ARGS(&m_alloc));
         if (FAILED(hr)) {
-            *error = QStringLiteral("MFCreateVideoSampleAllocatorEx 失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "MFCreateVideoSampleAllocatorEx 失败（%1）").arg(hrHex(hr));
             return false;
         }
         hr = m_alloc->SetDirectXManager(m_devMgr.Get());
         if (FAILED(hr)) {
-            *error = QStringLiteral("采样分配器绑定 DX11 设备失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "采样分配器绑定 DX11 设备失败（%1）").arg(hrHex(hr));
             return false;
         }
         hr = m_alloc->InitializeSampleAllocator(16, m_outType.Get());
         if (FAILED(hr)) {
-            *error = QStringLiteral("DX11 视频采样分配器初始化失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "DX11 视频采样分配器初始化失败（%1）").arg(hrHex(hr));
             return false;
         }
 
@@ -270,13 +271,13 @@ public:
         ComPtr<IMFMediaBuffer> buffer;
         HRESULT hr = MFCreateMemoryBuffer(UINT32(au.size()), &buffer);
         if (FAILED(hr)) {
-            *error = QStringLiteral("创建解码输入缓冲失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "创建解码输入缓冲失败（%1）").arg(hrHex(hr));
             return false;
         }
         BYTE *dst = nullptr;
         hr = buffer->Lock(&dst, nullptr, nullptr);
         if (FAILED(hr)) {
-            *error = QStringLiteral("锁定解码输入缓冲失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "锁定解码输入缓冲失败（%1）").arg(hrHex(hr));
             return false;
         }
         std::memcpy(dst, au.constData(), size_t(au.size()));
@@ -286,7 +287,7 @@ public:
         ComPtr<IMFSample> sample;
         hr = MFCreateSample(&sample);
         if (FAILED(hr)) {
-            *error = QStringLiteral("创建解码输入采样失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "创建解码输入采样失败（%1）").arg(hrHex(hr));
             return false;
         }
         sample->AddBuffer(buffer.Get());
@@ -303,7 +304,7 @@ public:
             hr = m_mft->ProcessInput(0, sample.Get(), 0);
         }
         if (FAILED(hr)) {
-            *error = QStringLiteral("H.264/H.265 解码输入失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "H.264/H.265 解码输入失败（%1）").arg(hrHex(hr));
             return false;
         }
         return drain(sink, error, cancelled);
@@ -342,7 +343,7 @@ private:
                                           CLSCTX_INPROC_SERVER,
                                           IID_PPV_ARGS(&m_mft));
             if (FAILED(hr)) {
-                *error = QStringLiteral("无法创建系统 H.264 解码器（%1）").arg(hrHex(hr));
+                *error = QCoreApplication::translate("Sniff", "无法创建系统 H.264 解码器（%1）").arg(hrHex(hr));
                 return false;
             }
             return true;
@@ -354,7 +355,7 @@ private:
         HRESULT hr = MFTEnumEx(MFT_CATEGORY_VIDEO_DECODER, MFT_ENUM_FLAG_ALL,
                                &inInfo, nullptr, &acts, &count);
         if (FAILED(hr) || count == 0) {
-            *error = QStringLiteral("系统未安装 H.265/HEVC 解码器（可安装系统 HEVC 视频扩展）");
+            *error = QCoreApplication::translate("Sniff", "系统未安装 H.265/HEVC 解码器（可安装系统 HEVC 视频扩展）");
             if (acts)
                 CoTaskMemFree(acts);
             return false;
@@ -377,7 +378,7 @@ private:
             HRESULT mhr = candidate->ProcessMessage(
                 MFT_MESSAGE_SET_D3D_MANAGER, reinterpret_cast<ULONG_PTR>(m_devMgr.Get()));
             if (FAILED(mhr)) {
-                lastError = QStringLiteral("HEVC 解码器不支持 DX11（%1）").arg(hrHex(mhr));
+                lastError = QCoreApplication::translate("Sniff", "HEVC 解码器不支持 DX11（%1）").arg(hrHex(mhr));
                 continue;
             }
             m_mft = candidate;
@@ -386,7 +387,7 @@ private:
             CoTaskMemFree(acts);
         if (!m_mft) {
             *error = lastError.isEmpty()
-                         ? QStringLiteral("无法创建 H.265/HEVC 解码器")
+                         ? QCoreApplication::translate("Sniff", "无法创建 H.265/HEVC 解码器")
                          : lastError;
             return false;
         }
@@ -437,7 +438,7 @@ private:
             }
         }
         if (FAILED(hr)) {
-            *error = QStringLiteral("设置视频解码输入格式失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "设置视频解码输入格式失败（%1）").arg(hrHex(hr));
             return false;
         }
 
@@ -471,12 +472,12 @@ private:
         if (FAILED(hr) || !outType) {
             ComPtr<IMFMediaType> chosen;
             if (!pickNv12(&chosen)) {
-                *error = QStringLiteral("解码器不提供 NV12 视频输出");
+                *error = QCoreApplication::translate("Sniff", "解码器不提供 NV12 视频输出");
                 return false;
             }
             hr = m_mft->SetOutputType(0, chosen.Get(), 0);
             if (FAILED(hr)) {
-                *error = QStringLiteral("设置 NV12 解码输出格式失败（%1）").arg(hrHex(hr));
+                *error = QCoreApplication::translate("Sniff", "设置 NV12 解码输出格式失败（%1）").arg(hrHex(hr));
                 return false;
             }
             outType = chosen;
@@ -508,12 +509,12 @@ private:
             }
         }
         if (!chosen) {
-            *error = QStringLiteral("解码器输出格式发生变化且不再提供 NV12 输出");
+            *error = QCoreApplication::translate("Sniff", "解码器输出格式发生变化且不再提供 NV12 输出");
             return false;
         }
         HRESULT hr = m_mft->SetOutputType(0, chosen.Get(), 0);
         if (FAILED(hr)) {
-            *error = QStringLiteral("切换解码输出格式失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "切换解码输出格式失败（%1）").arg(hrHex(hr));
             return false;
         }
         m_outType = chosen;
@@ -527,7 +528,7 @@ private:
             m_alloc->UninitializeSampleAllocator();
             hr = m_alloc->InitializeSampleAllocator(16, m_outType.Get());
             if (FAILED(hr)) {
-                *error = QStringLiteral("重建 DX11 视频采样分配器失败（%1）").arg(hrHex(hr));
+                *error = QCoreApplication::translate("Sniff", "重建 DX11 视频采样分配器失败（%1）").arg(hrHex(hr));
                 return false;
             }
         }
@@ -544,7 +545,7 @@ private:
                              ? m_alloc->AllocateSample(&allocated)
                              : E_FAIL;
             if (FAILED(hr) || !allocated) {
-                *error = QStringLiteral("分配 DX11 解码视频采样失败（%1）").arg(hrHex(hr));
+                *error = QCoreApplication::translate("Sniff", "分配 DX11 解码视频采样失败（%1）").arg(hrHex(hr));
                 return false;
             }
             MFT_OUTPUT_DATA_BUFFER out{};
@@ -581,7 +582,7 @@ private:
                 continue;
             }
             if (FAILED(hr)) {
-                *error = QStringLiteral("H.264/H.265 解码输出失败（%1）").arg(hrHex(hr));
+                *error = QCoreApplication::translate("Sniff", "H.264/H.265 解码输出失败（%1）").arg(hrHex(hr));
                 return false;
             }
             if (!result)
@@ -594,13 +595,13 @@ private:
             ComPtr<IMFDXGIBuffer> dxgiBuffer;
             hr = buffer.As(&dxgiBuffer);
             if (FAILED(hr) || !dxgiBuffer) {
-                *error = QStringLiteral("解码器未输出 DX11 视频纹理");
+                *error = QCoreApplication::translate("Sniff", "解码器未输出 DX11 视频纹理");
                 return false;
             }
             ComPtr<ID3D11Texture2D> texture;
             hr = dxgiBuffer->GetResource(IID_PPV_ARGS(&texture));
             if (FAILED(hr) || !texture) {
-                *error = QStringLiteral("无法获取 DX11 解码视频纹理（%1）").arg(hrHex(hr));
+                *error = QCoreApplication::translate("Sniff", "无法获取 DX11 解码视频纹理（%1）").arg(hrHex(hr));
                 return false;
             }
             UINT subresource = 0;
@@ -642,7 +643,7 @@ private:
                 return true;
             }
         }
-        *error = QStringLiteral("解码器输出队列异常");
+        *error = QCoreApplication::translate("Sniff", "解码器输出队列异常");
         return false;
     }
 
@@ -690,7 +691,7 @@ public:
                                    &m_context);
         }
         if (FAILED(hr)) {
-            *error = QStringLiteral("创建 DX11 设备失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "创建 DX11 设备失败（%1）").arg(hrHex(hr));
             return false;
         }
         ComPtr<ID3D10Multithread> mt;
@@ -709,7 +710,7 @@ public:
     {
         closeSwapChain();
         if (!m_device || !hwnd) {
-            *error = QStringLiteral("无效的 DX11 窗口句柄");
+            *error = QCoreApplication::translate("Sniff", "无效的 DX11 窗口句柄");
             return false;
         }
         RECT rc = {};
@@ -726,7 +727,7 @@ public:
         if (SUCCEEDED(hr))
             hr = adapter->GetParent(IID_PPV_ARGS(&factory));
         if (FAILED(hr)) {
-            *error = QStringLiteral("获取 DXGI 工厂失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "获取 DXGI 工厂失败（%1）").arg(hrHex(hr));
             return false;
         }
 
@@ -750,7 +751,7 @@ public:
                 break;
         }
         if (FAILED(hr) || !m_swap) {
-            *error = QStringLiteral("创建 DX11 交换链失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "创建 DX11 交换链失败（%1）").arg(hrHex(hr));
             return false;
         }
         m_hwnd = hwnd;
@@ -797,7 +798,7 @@ public:
         ComPtr<ID3D11Texture2D> backBuffer;
         HRESULT hr = m_swap->GetBuffer(0, IID_PPV_ARGS(&backBuffer));
         if (FAILED(hr) || !backBuffer) {
-            *error = QStringLiteral("获取 DX11 后备缓冲失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "获取 DX11 后备缓冲失败（%1）").arg(hrHex(hr));
             return false;
         }
         D3D11_TEXTURE2D_DESC backDesc = {};
@@ -833,7 +834,7 @@ public:
                 copyDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
                 hr = m_device->CreateTexture2D(&copyDesc, nullptr, &m_nv12Copy);
                 if (FAILED(hr)) {
-                    *error = QStringLiteral("创建 NV12 渲染纹理失败（%1）").arg(hrHex(hr));
+                    *error = QCoreApplication::translate("Sniff", "创建 NV12 渲染纹理失败（%1）").arg(hrHex(hr));
                     return false;
                 }
                 m_copyW = texDesc.Width;
@@ -863,14 +864,14 @@ public:
         ComPtr<ID3D11ShaderResourceView> ySrv;
         hr = m_device->CreateShaderResourceView(srvTexture, &srvDesc, &ySrv);
         if (FAILED(hr)) {
-            *error = QStringLiteral("创建 NV12 Y 平面视图失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "创建 NV12 Y 平面视图失败（%1）").arg(hrHex(hr));
             return false;
         }
         srvDesc.Format = DXGI_FORMAT_R8G8_UNORM;
         ComPtr<ID3D11ShaderResourceView> uvSrv;
         hr = m_device->CreateShaderResourceView(srvTexture, &srvDesc, &uvSrv);
         if (FAILED(hr)) {
-            *error = QStringLiteral("创建 NV12 UV 平面视图失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "创建 NV12 UV 平面视图失败（%1）").arg(hrHex(hr));
             return false;
         }
 
@@ -919,7 +920,7 @@ public:
 
         hr = m_swap->Present(0, 0);
         if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET) {
-            *error = QStringLiteral("DX11 设备丢失（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "DX11 设备丢失（%1）").arg(hrHex(hr));
             return false;
         }
         return true;
@@ -966,12 +967,12 @@ private:
         ComPtr<ID3D11Texture2D> back;
         HRESULT hr = m_swap->GetBuffer(0, IID_PPV_ARGS(&back));
         if (FAILED(hr)) {
-            *error = QStringLiteral("获取 DX11 后备缓冲失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "获取 DX11 后备缓冲失败（%1）").arg(hrHex(hr));
             return false;
         }
         hr = m_device->CreateRenderTargetView(back.Get(), nullptr, &m_rtv);
         if (FAILED(hr)) {
-            *error = QStringLiteral("创建 DX11 渲染目标失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "创建 DX11 渲染目标失败（%1）").arg(hrHex(hr));
             return false;
         }
         return true;
@@ -1011,25 +1012,25 @@ float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
         HRESULT hr = D3DCompile(vsSource, sizeof(vsSource) - 1, "vs", nullptr, nullptr,
                                 "main", "vs_5_0", 0, 0, &vsBlob, &errBlob);
         if (FAILED(hr)) {
-            *error = QStringLiteral("编译 DX11 顶点着色器失败");
+            *error = QCoreApplication::translate("Sniff", "编译 DX11 顶点着色器失败");
             return false;
         }
         hr = D3DCompile(psSource, sizeof(psSource) - 1, "ps", nullptr, nullptr,
                         "main", "ps_5_0", 0, 0, &psBlob, &errBlob);
         if (FAILED(hr)) {
-            *error = QStringLiteral("编译 DX11 像素着色器失败");
+            *error = QCoreApplication::translate("Sniff", "编译 DX11 像素着色器失败");
             return false;
         }
         hr = m_device->CreateVertexShader(vsBlob->GetBufferPointer(),
                                           vsBlob->GetBufferSize(), nullptr, &m_vs);
         if (FAILED(hr)) {
-            *error = QStringLiteral("创建 DX11 顶点着色器失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "创建 DX11 顶点着色器失败（%1）").arg(hrHex(hr));
             return false;
         }
         hr = m_device->CreatePixelShader(psBlob->GetBufferPointer(),
                                          psBlob->GetBufferSize(), nullptr, &m_ps);
         if (FAILED(hr)) {
-            *error = QStringLiteral("创建 DX11 像素着色器失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "创建 DX11 像素着色器失败（%1）").arg(hrHex(hr));
             return false;
         }
         D3D11_SAMPLER_DESC sd = {};
@@ -1039,7 +1040,7 @@ float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
         sd.MaxLOD = D3D11_FLOAT32_MAX;
         hr = m_device->CreateSamplerState(&sd, &m_sampler);
         if (FAILED(hr)) {
-            *error = QStringLiteral("创建 DX11 采样器失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "创建 DX11 采样器失败（%1）").arg(hrHex(hr));
             return false;
         }
         D3D11_BUFFER_DESC bd = {};
@@ -1049,7 +1050,7 @@ float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
         bd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
         hr = m_device->CreateBuffer(&bd, nullptr, &m_cb);
         if (FAILED(hr)) {
-            *error = QStringLiteral("创建 DX11 常量缓冲失败（%1）").arg(hrHex(hr));
+            *error = QCoreApplication::translate("Sniff", "创建 DX11 常量缓冲失败（%1）").arg(hrHex(hr));
             return false;
         }
         return true;
@@ -1152,7 +1153,7 @@ struct Dx11VideoPlayerDialog::Impl {
                 text += QStringLiteral("\n%1").arg(backend);
                 if (srcW > 0 && srcH > 0)
                     text += QStringLiteral(" · %1×%2").arg(srcW).arg(srcH);
-                text += QStringLiteral(" · %1 帧 · 时长 %2 · 使用系统 Media Foundation 解码器 + DX11 渲染")
+                text += QCoreApplication::translate("Sniff", " · %1 帧 · 时长 %2 · 使用系统 Media Foundation 解码器 + DX11 渲染")
                             .arg(aus.size())
                             .arg(formatTime(durationMs));
             } else {
@@ -1169,7 +1170,7 @@ struct Dx11VideoPlayerDialog::Impl {
         errorShown = true;
         if (infoLabel) {
             infoLabel->setText(
-                QStringLiteral("%1\nDX11 播放失败：%2").arg(title, msg));
+                QCoreApplication::translate("Sniff", "%1\nDX11 播放失败：%2").arg(title, msg));
         }
     }
 
@@ -1259,17 +1260,17 @@ struct Dx11VideoPlayerDialog::Impl {
             playPauseBtn->setEnabled(ready);
             switch (state) {
             case State::Playing:
-                playPauseBtn->setText(QStringLiteral("暂停"));
+                playPauseBtn->setText(QCoreApplication::translate("Sniff", "暂停"));
                 break;
             case State::Paused:
-                playPauseBtn->setText(QStringLiteral("继续"));
+                playPauseBtn->setText(QCoreApplication::translate("Sniff", "继续"));
                 break;
             case State::Ended:
-                playPauseBtn->setText(QStringLiteral("重播"));
+                playPauseBtn->setText(QCoreApplication::translate("Sniff", "重播"));
                 break;
             case State::Stopped:
             default:
-                playPauseBtn->setText(QStringLiteral("播放"));
+                playPauseBtn->setText(QCoreApplication::translate("Sniff", "播放"));
                 break;
             }
         }
@@ -1327,7 +1328,7 @@ struct Dx11VideoPlayerDialog::Impl {
             HRESULT mfHr = MFStartup(MF_VERSION);
             if (FAILED(mfHr)) {
                 std::lock_guard<std::mutex> lock(st->mtx);
-                st->error = QStringLiteral("Media Foundation 初始化失败（%1）").arg(hrHex(mfHr));
+                st->error = QCoreApplication::translate("Sniff", "Media Foundation 初始化失败（%1）").arg(hrHex(mfHr));
                 st->eof = true;
                 st->cv.notify_all();
                 if (coInit)
@@ -1560,7 +1561,7 @@ Dx11VideoPlayerDialog::Dx11VideoPlayerDialog(const QVector<PacketRecord> &record
     d.q = this;
     d.title = title;
     d.codec = info.codec;
-    setWindowTitle(QStringLiteral("RTP 播放（DX11）- %1").arg(title));
+    setWindowTitle(QCoreApplication::translate("Sniff", "RTP 播放（DX11）- %1").arg(title));
     resize(1100, 700);
     setMinimumSize(680, 460);
 
@@ -1591,10 +1592,10 @@ Dx11VideoPlayerDialog::Dx11VideoPlayerDialog(const QVector<PacketRecord> &record
 
     auto *controls = new QHBoxLayout;
     controls->setSpacing(8);
-    d.playPauseBtn = new QPushButton(QStringLiteral("播放"), this);
+    d.playPauseBtn = new QPushButton(QCoreApplication::translate("Sniff", "播放"), this);
     d.playPauseBtn->setObjectName(QStringLiteral("playPauseBtn"));
     d.playPauseBtn->setMinimumWidth(68);
-    d.stopBtn = new QPushButton(QStringLiteral("停止"), this);
+    d.stopBtn = new QPushButton(QCoreApplication::translate("Sniff", "停止"), this);
     d.stopBtn->setObjectName(QStringLiteral("stopBtn"));
     d.positionSlider = new QSlider(Qt::Horizontal, this);
     d.positionSlider->setObjectName(QStringLiteral("positionSlider"));
@@ -1603,7 +1604,7 @@ Dx11VideoPlayerDialog::Dx11VideoPlayerDialog(const QVector<PacketRecord> &record
     d.timeLabel->setObjectName(QStringLiteral("timeLabel"));
     d.timeLabel->setMinimumWidth(116);
     d.timeLabel->setAlignment(Qt::AlignCenter);
-    auto *closeBtn = new QPushButton(QStringLiteral("关闭"), this);
+    auto *closeBtn = new QPushButton(QCoreApplication::translate("Sniff", "关闭"), this);
     controls->addWidget(d.playPauseBtn);
     controls->addWidget(d.stopBtn);
     controls->addWidget(d.positionSlider, 1);
@@ -1638,7 +1639,7 @@ Dx11VideoPlayerDialog::Dx11VideoPlayerDialog(const QVector<PacketRecord> &record
     d.aus = buildVideoAccessUnits(records, info, &d.seqHeader, &d.srcW, &d.srcH,
                                   &d.frameDurationMs, &err);
     if (d.aus.isEmpty()) {
-        d.error = err.isEmpty() ? QStringLiteral("无法解析该 RTP 视频流") : err;
+        d.error = err.isEmpty() ? QCoreApplication::translate("Sniff", "无法解析该 RTP 视频流") : err;
         d.updateInfoText();
         d.updateUi();
         return;
@@ -1657,10 +1658,10 @@ Dx11VideoPlayerDialog::Dx11VideoPlayerDialog(const QVector<PacketRecord> &record
         return;
     }
     d.ready = true;
-    d.backend = QStringLiteral("Media Foundation %1 解码器（DX11 硬解）+ DX11 渲染")
+    d.backend = QCoreApplication::translate("Sniff", "Media Foundation %1 解码器（DX11 硬解）+ DX11 渲染")
                     .arg(d.codec);
 #else
-    d.error = QStringLiteral("当前平台不支持 DX11 播放");
+    d.error = QCoreApplication::translate("Sniff", "当前平台不支持 DX11 播放");
 #endif
     d.updateInfoText();
     d.updateUi();
@@ -1782,7 +1783,7 @@ QString playRtpVideo(QWidget *parent, const QVector<PacketRecord> &records, cons
 {
     Dx11VideoPlayerDialog dlg(records, info, title, parent);
     if (!dlg.isReady())
-        return dlg.errorString().isEmpty() ? QStringLiteral("无法初始化 DX11 视频播放器")
+        return dlg.errorString().isEmpty() ? QCoreApplication::translate("Sniff", "无法初始化 DX11 视频播放器")
                                            : dlg.errorString();
     dlg.exec();
     return QString();

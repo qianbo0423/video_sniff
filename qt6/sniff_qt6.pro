@@ -42,3 +42,6 @@ RESOURCES += resources.qrc
 include(resolver.pri)
 SOURCES += src/nlengine/compiler.cpp src/nlengine/inference.cpp
 HEADERS += src/nlengine/nlengine.h
+
+CONFIG += lrelease embed_translations
+TRANSLATIONS += sniff_en.ts

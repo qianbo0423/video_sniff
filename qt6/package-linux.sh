@@ -26,7 +26,7 @@ cat > "$STAGE/USAGE.txt" <<EOF
 Video Sniff Qt6 v${VERSION} (Linux x86_64)
 
 运行依赖：
-- Qt 6 Base（Widgets），例如 Ubuntu/Debian: sudo apt install qt6-base-dev
+- Qt 6 Base（Widgets），例如 Ubuntu/Debian: sudo apt install qt6-base-dev qt6-l10n-tools
 - libpcap，例如 Ubuntu/Debian: sudo apt install libpcap-dev
 
 使用方式：

@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 #include "followdialog.h"
 
 #include <QApplication>
@@ -24,7 +25,7 @@ FollowStreamDialog::FollowStreamDialog(const follow::Stream &stream, QWidget *pa
     : QDialog(parent)
     , m_stream(stream)
 {
-    setWindowTitle(QStringLiteral("追踪流 - %1").arg(follow::protocolTitle(m_stream)));
+    setWindowTitle(QCoreApplication::translate("Sniff", "追踪流 - %1").arg(follow::protocolTitle(m_stream)));
     resize(1080, 720);
     setMinimumSize(720, 440);
 
@@ -41,24 +42,24 @@ FollowStreamDialog::FollowStreamDialog(const follow::Stream &stream, QWidget *pa
     auto *bar = new QHBoxLayout;
     bar->setSpacing(8);
 
-    auto *dirLabel = new QLabel(QStringLiteral("方向:"), this);
+    auto *dirLabel = new QLabel(QCoreApplication::translate("Sniff", "方向:"), this);
     m_directionCombo = new QComboBox(this);
-    m_directionCombo->addItem(QStringLiteral("全部（双向）"), 0);
-    m_directionCombo->addItem(QStringLiteral("A → B（发起方 → 响应方）"), 1);
-    m_directionCombo->addItem(QStringLiteral("B → A（响应方 → 发起方）"), 2);
+    m_directionCombo->addItem(QCoreApplication::translate("Sniff", "全部（双向）"), 0);
+    m_directionCombo->addItem(QCoreApplication::translate("Sniff", "A → B（发起方 → 响应方）"), 1);
+    m_directionCombo->addItem(QCoreApplication::translate("Sniff", "B → A（响应方 → 发起方）"), 2);
     m_directionCombo->setMinimumWidth(200);
 
-    auto *modeLabel = new QLabel(QStringLiteral("显示:"), this);
+    auto *modeLabel = new QLabel(QCoreApplication::translate("Sniff", "显示:"), this);
     m_modeCombo = new QComboBox(this);
-    m_modeCombo->addItem(QStringLiteral("文本"), false);
-    m_modeCombo->addItem(QStringLiteral("十六进制"), true);
+    m_modeCombo->addItem(QCoreApplication::translate("Sniff", "文本"), false);
+    m_modeCombo->addItem(QCoreApplication::translate("Sniff", "十六进制"), true);
     m_modeCombo->setMinimumWidth(90);
 
-    auto *copyBtn = new QPushButton(QStringLiteral("复制"), this);
-    copyBtn->setToolTip(QStringLiteral("复制当前方向与显示模式下的流内容"));
-    auto *saveBtn = new QPushButton(QStringLiteral("保存…"), this);
-    saveBtn->setToolTip(QStringLiteral("将当前流内容保存为文本文件"));
-    auto *closeBtn = new QPushButton(QStringLiteral("关闭"), this);
+    auto *copyBtn = new QPushButton(QCoreApplication::translate("Sniff", "复制"), this);
+    copyBtn->setToolTip(QCoreApplication::translate("Sniff", "复制当前方向与显示模式下的流内容"));
+    auto *saveBtn = new QPushButton(QCoreApplication::translate("Sniff", "保存…"), this);
+    saveBtn->setToolTip(QCoreApplication::translate("Sniff", "将当前流内容保存为文本文件"));
+    auto *closeBtn = new QPushButton(QCoreApplication::translate("Sniff", "关闭"), this);
 
     bar->addWidget(dirLabel);
     bar->addWidget(m_directionCombo);
@@ -84,25 +85,25 @@ FollowStreamDialog::FollowStreamDialog(const follow::Stream &stream, QWidget *pa
     root->addWidget(m_view, 1);
 
     QStringList info;
-    info << QStringLiteral("A（发起方）: %1  ⇄  B（响应方）: %2")
+    info << QCoreApplication::translate("Sniff", "A（发起方）: %1  ⇄  B（响应方）: %2")
                 .arg(follow::endpointLabel(m_stream.clientIp, m_stream.clientPort),
                      follow::endpointLabel(m_stream.serverIp, m_stream.serverPort));
     QStringList stats;
-    stats << QStringLiteral("%1 个数据包").arg(m_stream.packetCount);
-    stats << QStringLiteral("A→B %1 字节").arg(m_stream.clientBytes);
-    stats << QStringLiteral("B→A %1 字节").arg(m_stream.serverBytes);
+    stats << QCoreApplication::translate("Sniff", "%1 个数据包").arg(m_stream.packetCount);
+    stats << QCoreApplication::translate("Sniff", "A→B %1 字节").arg(m_stream.clientBytes);
+    stats << QCoreApplication::translate("Sniff", "B→A %1 字节").arg(m_stream.serverBytes);
     if (m_stream.transport == QLatin1String("TCP")) {
         if (m_stream.tcpOrderByCapture) {
-            stats << QStringLiteral("序列号不一致，按捕获顺序合并");
+            stats << QCoreApplication::translate("Sniff", "序列号不一致，按捕获顺序合并");
             if (m_stream.duplicateBytes > 0)
-                stats << QStringLiteral("跳过重复 %1 字节").arg(m_stream.duplicateBytes);
+                stats << QCoreApplication::translate("Sniff", "跳过重复 %1 字节").arg(m_stream.duplicateBytes);
         } else if (m_stream.duplicateBytes > 0) {
-            stats << QStringLiteral("已按序列号重组，跳过重传 %1 字节").arg(m_stream.duplicateBytes);
+            stats << QCoreApplication::translate("Sniff", "已按序列号重组，跳过重传 %1 字节").arg(m_stream.duplicateBytes);
         } else {
-            stats << QStringLiteral("已按序列号重组");
+            stats << QCoreApplication::translate("Sniff", "已按序列号重组");
         }
         if (m_stream.gapBytes > 0)
-            stats << QStringLiteral("存在 %1 字节缺口").arg(m_stream.gapBytes);
+            stats << QCoreApplication::translate("Sniff", "存在 %1 字节缺口").arg(m_stream.gapBytes);
     }
     info << stats.join(QStringLiteral(" · "));
     QString infoText = info.join(QLatin1Char('\n'));
@@ -166,8 +167,8 @@ void FollowStreamDialog::saveContent()
     const QString suggested = QStringLiteral("follow-%1-%2.txt")
                                   .arg(m_stream.clientPort)
                                   .arg(m_stream.serverPort);
-    QString path = QFileDialog::getSaveFileName(this, QStringLiteral("保存流内容"), suggested,
-                                                QStringLiteral("文本文件 (*.txt);;所有文件 (*)"));
+    QString path = QFileDialog::getSaveFileName(this, QCoreApplication::translate("Sniff", "保存流内容"), suggested,
+                                                QCoreApplication::translate("Sniff", "文本文件 (*.txt);;所有文件 (*)"));
     if (path.isEmpty())
         return;
     if (QFileInfo(path).suffix().isEmpty())
@@ -175,17 +176,17 @@ void FollowStreamDialog::saveContent()
 
     QFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        QMessageBox::warning(this, QStringLiteral("保存失败"),
-                             QStringLiteral("无法写入文件：\n%1").arg(QDir::toNativeSeparators(path)));
+        QMessageBox::warning(this, QCoreApplication::translate("Sniff", "保存失败"),
+                             QCoreApplication::translate("Sniff", "无法写入文件：\n%1").arg(QDir::toNativeSeparators(path)));
         return;
     }
     const QByteArray data = currentText().toUtf8();
     if (file.write(data) != data.size()) {
-        QMessageBox::warning(this, QStringLiteral("保存失败"),
-                             QStringLiteral("写入文件时出错：\n%1").arg(QDir::toNativeSeparators(path)));
+        QMessageBox::warning(this, QCoreApplication::translate("Sniff", "保存失败"),
+                             QCoreApplication::translate("Sniff", "写入文件时出错：\n%1").arg(QDir::toNativeSeparators(path)));
         return;
     }
     file.close();
-    QMessageBox::information(this, QStringLiteral("保存流内容"),
-                             QStringLiteral("已保存到：\n%1").arg(QDir::toNativeSeparators(path)));
+    QMessageBox::information(this, QCoreApplication::translate("Sniff", "保存流内容"),
+                             QCoreApplication::translate("Sniff", "已保存到：\n%1").arg(QDir::toNativeSeparators(path)));
 }

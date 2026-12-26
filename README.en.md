@@ -4,6 +4,8 @@
 
 **Play camera video directly from captured packets without exporting a video file.** You can also open a saved PCAP and replay the RTP video it contains.
 
+Choose **English** or **简体中文** from the list next to **Stop** (停止). The interface switches immediately and remembers your choice on the next launch.
+
 ## From capture to playback
 
 1. **Capture the video.** Select an interface, enter `Capture video from camera 192.168.1.4` with your camera’s IP address, and press Enter. Then open the camera preview in your camera client. If you already have a capture file, open it and skip to step 2.
@@ -102,7 +104,7 @@ mingw32-make -j4
 
 ```bash
 sudo apt update
-sudo apt install build-essential qt6-base-dev qt6-image-formats-plugins libpcap-dev
+sudo apt install build-essential qt6-base-dev qt6-l10n-tools qt6-image-formats-plugins libpcap-dev
 mkdir -p qt6/build-linux
 cd qt6/build-linux
 /usr/lib/qt6/bin/qmake ../sniff_qt6.pro

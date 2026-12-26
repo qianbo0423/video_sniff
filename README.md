@@ -4,6 +4,8 @@
 
 **抓包后直接播放摄像头视频，无需先导出文件。** 也可以打开已有的 PCAP 抓包文件，回放其中的 RTP 视频流。
 
+在“停止”右侧的语言下拉框中选择 **简体中文** 或 **English**，界面立即切换。下次启动时会保留你的选择。
+
 ## 从抓包到播放
 
 1. **抓取视频**。选择网卡，输入 `抓摄像头 192.168.1.4 的视频`（替换为实际 IP），按 Enter 开始抓包，再打开摄像头预览。已有抓包文件可直接打开，跳到下一步。
@@ -216,7 +218,7 @@ windeployqt --release --no-translations --no-quick-import --no-system-d3d-compil
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential qt6-base-dev qt6-image-formats-plugins libpcap-dev
+sudo apt install -y build-essential qt6-base-dev qt6-l10n-tools qt6-image-formats-plugins libpcap-dev
 
 cd qt6
 mkdir -p build-linux

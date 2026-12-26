@@ -180,15 +180,13 @@ bool launchExternal(const QString &filePath, const QString &title, QString *erro
     QStringList args;
     if (!findExternalPlayer(filePath, title, &program, &args)) {
         if (error) {
-            *error = QStringLiteral(
-                "未找到可用播放器。请安装 64 位 VLC（推荐，可播放 PS / H.264 / H.265 / AAC），"
-                "或安装 ffplay / mpv；也可以使用“导出选中流”保存后用其他播放器打开。");
+            *error = QCoreApplication::translate("Sniff", "未找到可用播放器。请安装 64 位 VLC（推荐，可播放 PS / H.264 / H.265 / AAC），或安装 ffplay / mpv；也可以使用“导出选中流”保存后用其他播放器打开。");
         }
         return false;
     }
     if (!QProcess::startDetached(program, args)) {
         if (error)
-            *error = QStringLiteral("启动外部播放器失败：%1").arg(program);
+            *error = QCoreApplication::translate("Sniff", "启动外部播放器失败：%1").arg(program);
         return false;
     }
     return true;
@@ -290,7 +288,7 @@ bool loadVlc(RtpPlayerDialog::Impl *d, const QString &vlcDir,
     d->module = LoadLibraryExW(reinterpret_cast<LPCWSTR>(dllPath.utf16()), nullptr,
                                LOAD_WITH_ALTERED_SEARCH_PATH);
     if (!d->module) {
-        d->lastError = QStringLiteral("无法加载 %1（错误 %2）")
+        d->lastError = QCoreApplication::translate("Sniff", "无法加载 %1（错误 %2）")
                            .arg(dllPath)
                            .arg(GetLastError());
         return false;
@@ -301,7 +299,7 @@ bool loadVlc(RtpPlayerDialog::Impl *d, const QString &vlcDir,
         d->member = reinterpret_cast<decltype(d->member)>(                        \
             reinterpret_cast<void *>(GetProcAddress(d->module, symbol)));         \
         if (!d->member) {                                                         \
-            d->lastError = QStringLiteral("libvlc.dll 缺少导出函数 %1")           \
+            d->lastError = QCoreApplication::translate("Sniff", "libvlc.dll 缺少导出函数 %1")           \
                                .arg(QString::fromLatin1(symbol));                 \
             d->unload();                                                          \
             return false;                                                         \
@@ -331,13 +329,13 @@ bool loadVlc(RtpPlayerDialog::Impl *d, const QString &vlcDir,
     const char *args[] = {"--no-video-title-show", "--quiet"};
     d->instance = d->p_vlc_new(2, args);
     if (!d->instance) {
-        d->lastError = QStringLiteral("libvlc_new 初始化失败");
+        d->lastError = QCoreApplication::translate("Sniff", "libvlc_new 初始化失败");
         d->unload();
         return false;
     }
 
     if (!QFileInfo::exists(filePath)) {
-        d->lastError = QStringLiteral("媒体文件不存在：%1").arg(filePath);
+        d->lastError = QCoreApplication::translate("Sniff", "媒体文件不存在：%1").arg(filePath);
         d->unload();
         return false;
     }
@@ -347,14 +345,14 @@ bool loadVlc(RtpPlayerDialog::Impl *d, const QString &vlcDir,
     const QByteArray utf8Path = nativePath.toUtf8();
     void *media = d->p_media_new_path(d->instance, utf8Path.constData());
     if (!media) {
-        d->lastError = QStringLiteral("无法打开媒体文件：%1").arg(nativePath);
+        d->lastError = QCoreApplication::translate("Sniff", "无法打开媒体文件：%1").arg(nativePath);
         d->unload();
         return false;
     }
     d->mediaPlayer = d->p_mp_new(media);
     d->p_media_release(media);
     if (!d->mediaPlayer) {
-        d->lastError = QStringLiteral("创建 VLC 播放器失败");
+        d->lastError = QCoreApplication::translate("Sniff", "创建 VLC 播放器失败");
         d->unload();
         return false;
     }
@@ -411,7 +409,7 @@ RtpPlayerDialog::RtpPlayerDialog(const QString &filePath, const QString &title,
     , m_filePath(filePath)
     , m_title(title)
 {
-    setWindowTitle(QStringLiteral("RTP 播放 - %1").arg(title));
+    setWindowTitle(QCoreApplication::translate("Sniff", "RTP 播放 - %1").arg(title));
     resize(1024, 640);
     setMinimumSize(640, 420);
 
@@ -442,10 +440,10 @@ RtpPlayerDialog::RtpPlayerDialog(const QString &filePath, const QString &title,
     auto *controls = new QHBoxLayout;
     controls->setSpacing(8);
 
-    m_playPauseBtn = new QPushButton(QStringLiteral("暂停"), this);
+    m_playPauseBtn = new QPushButton(QCoreApplication::translate("Sniff", "暂停"), this);
     m_playPauseBtn->setObjectName(QStringLiteral("playPauseBtn"));
     m_playPauseBtn->setMinimumWidth(68);
-    m_stopBtn = new QPushButton(QStringLiteral("停止"), this);
+    m_stopBtn = new QPushButton(QCoreApplication::translate("Sniff", "停止"), this);
     m_stopBtn->setObjectName(QStringLiteral("stopBtn"));
     m_positionSlider = new QSlider(Qt::Horizontal, this);
     m_positionSlider->setObjectName(QStringLiteral("positionSlider"));
@@ -455,16 +453,16 @@ RtpPlayerDialog::RtpPlayerDialog(const QString &filePath, const QString &title,
     m_timeLabel->setMinimumWidth(116);
     m_timeLabel->setAlignment(Qt::AlignCenter);
 
-    auto *volumeLabel = new QLabel(QStringLiteral("音量"), this);
+    auto *volumeLabel = new QLabel(QCoreApplication::translate("Sniff", "音量"), this);
     m_volumeSlider = new QSlider(Qt::Horizontal, this);
     m_volumeSlider->setObjectName(QStringLiteral("volumeSlider"));
     m_volumeSlider->setRange(0, 100);
     m_volumeSlider->setValue(80);
     m_volumeSlider->setFixedWidth(90);
-    m_volumeSlider->setToolTip(QStringLiteral("音量"));
-    m_externalBtn = new QPushButton(QStringLiteral("外部播放器"), this);
-    m_externalBtn->setToolTip(QStringLiteral("用外部 VLC / ffplay / mpv 打开当前媒体流"));
-    auto *closeBtn = new QPushButton(QStringLiteral("关闭"), this);
+    m_volumeSlider->setToolTip(QCoreApplication::translate("Sniff", "音量"));
+    m_externalBtn = new QPushButton(QCoreApplication::translate("Sniff", "外部播放器"), this);
+    m_externalBtn->setToolTip(QCoreApplication::translate("Sniff", "用外部 VLC / ffplay / mpv 打开当前媒体流"));
+    auto *closeBtn = new QPushButton(QCoreApplication::translate("Sniff", "关闭"), this);
 
     controls->addWidget(m_playPauseBtn);
     controls->addWidget(m_stopBtn);
@@ -502,14 +500,14 @@ RtpPlayerDialog::RtpPlayerDialog(const QString &filePath, const QString &title,
 
     if (isReady()) {
         m_infoLabel->setText(
-            QStringLiteral("%1\n使用 VLC 内核播放；支持暂停、拖动进度、音量调节。").arg(title));
+            QCoreApplication::translate("Sniff", "%1\n使用 VLC 内核播放；支持暂停、拖动进度、音量调节。").arg(title));
     } else {
         m_infoLabel->setText(
-            QStringLiteral("%1\n无法加载内置 VLC 内核：%2").arg(title, m_impl->lastError));
+            QCoreApplication::translate("Sniff", "%1\n无法加载内置 VLC 内核：%2").arg(title, m_impl->lastError));
     }
 #else
     m_infoLabel->setText(
-        QStringLiteral("%1\n当前平台不支持内置 VLC 播放，将使用外部播放器。").arg(title));
+        QCoreApplication::translate("Sniff", "%1\n当前平台不支持内置 VLC 播放，将使用外部播放器。").arg(title));
 #endif
 
     const bool ready = isReady();
@@ -568,13 +566,13 @@ void RtpPlayerDialog::startPlayback()
     const int ret = m_impl->p_mp_play(m_impl->mediaPlayer);
     if (ret != 0) {
         m_infoLabel->setText(
-            QStringLiteral("%1\n启动播放失败（VLC 返回 %2）。可尝试“外部播放器”。")
+            QCoreApplication::translate("Sniff", "%1\n启动播放失败（VLC 返回 %2）。可尝试“外部播放器”。")
                 .arg(m_title)
                 .arg(ret));
         return;
     }
     m_errorShown = false;
-    m_playPauseBtn->setText(QStringLiteral("暂停"));
+    m_playPauseBtn->setText(QCoreApplication::translate("Sniff", "暂停"));
     m_playPauseBtn->setEnabled(true);
     m_stopBtn->setEnabled(true);
     m_timer->start();
@@ -599,7 +597,7 @@ void RtpPlayerDialog::togglePlay()
             m_impl->p_mp_set_time(mp, 0);
         if (m_impl->p_mp_play(mp) != 0) {
             m_infoLabel->setText(
-                QStringLiteral("%1\n启动播放失败。可尝试“外部播放器”。").arg(m_title));
+                QCoreApplication::translate("Sniff", "%1\n启动播放失败。可尝试“外部播放器”。").arg(m_title));
             return;
         }
         if (!m_timer->isActive())
@@ -616,7 +614,7 @@ void RtpPlayerDialog::stopPlayback()
         return;
     m_impl->p_mp_stop(m_impl->mediaPlayer);
     m_timer->stop();
-    m_playPauseBtn->setText(QStringLiteral("播放"));
+    m_playPauseBtn->setText(QCoreApplication::translate("Sniff", "播放"));
     m_stopBtn->setEnabled(false);
     m_positionSlider->setValue(0);
     updateTimeLabel(0, m_impl->length);
@@ -653,24 +651,24 @@ void RtpPlayerDialog::updatePosition()
     case 1: // Opening
     case 2: // Buffering
     case 3: // Playing
-        m_playPauseBtn->setText(QStringLiteral("暂停"));
+        m_playPauseBtn->setText(QCoreApplication::translate("Sniff", "暂停"));
         m_playPauseBtn->setEnabled(true);
         m_stopBtn->setEnabled(true);
         break;
     case 4: // Paused
-        m_playPauseBtn->setText(QStringLiteral("继续"));
+        m_playPauseBtn->setText(QCoreApplication::translate("Sniff", "继续"));
         m_stopBtn->setEnabled(true);
         break;
     case 6: // Ended
-        m_playPauseBtn->setText(QStringLiteral("重播"));
+        m_playPauseBtn->setText(QCoreApplication::translate("Sniff", "重播"));
         m_stopBtn->setEnabled(false);
         break;
     case 5: // Stopped
-        m_playPauseBtn->setText(QStringLiteral("播放"));
+        m_playPauseBtn->setText(QCoreApplication::translate("Sniff", "播放"));
         m_stopBtn->setEnabled(false);
         break;
     case 7: // Error
-        m_playPauseBtn->setText(QStringLiteral("重播"));
+        m_playPauseBtn->setText(QCoreApplication::translate("Sniff", "重播"));
         m_stopBtn->setEnabled(false);
         if (!m_errorShown) {
             m_errorShown = true;
@@ -680,13 +678,12 @@ void RtpPlayerDialog::updatePosition()
                     detail = QStringLiteral("：") + QString::fromUtf8(msg);
             }
             m_infoLabel->setText(
-                QStringLiteral("%1\n播放失败%2（可能丢包或缺少关键帧）。"
-                               "可尝试“外部播放器”或导出后使用其他播放器。")
+                QCoreApplication::translate("Sniff", "%1\n播放失败%2（可能丢包或缺少关键帧）。可尝试“外部播放器”或导出后使用其他播放器。")
                     .arg(m_title, detail));
         }
         break;
     default:
-        m_playPauseBtn->setText(QStringLiteral("播放"));
+        m_playPauseBtn->setText(QCoreApplication::translate("Sniff", "播放"));
         break;
     }
 #endif
@@ -728,7 +725,7 @@ void RtpPlayerDialog::openExternal()
     if (launchExternal(m_filePath, m_title, &error)) {
         m_externalLaunched = true;
     } else {
-        QMessageBox::warning(this, QStringLiteral("外部播放器"), error);
+        QMessageBox::warning(this, QCoreApplication::translate("Sniff", "外部播放器"), error);
     }
 }
 

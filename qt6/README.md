@@ -35,7 +35,7 @@ windeployqt --release --no-translations --no-quick-import --no-system-d3d-compil
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential qt6-base-dev qt6-image-formats-plugins libpcap-dev
+sudo apt install -y build-essential qt6-base-dev qt6-l10n-tools qt6-image-formats-plugins libpcap-dev
 
 cd /path/to/video_sniff/qt6
 mkdir -p build-linux

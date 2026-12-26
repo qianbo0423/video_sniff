@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 #include "packetmodel.h"
 
 #include <QFont>
@@ -64,7 +65,7 @@ QVariant PacketModel::data(const QModelIndex &index, int role) const
             return r.processPath;
         if (col == ColTime)
             return r.timestamp.toString("yyyy-MM-dd HH:mm:ss.zzz");
-        return QString("帧长度 %1 字节，捕获 %2 字节").arg(r.len).arg(r.capLen);
+        return QCoreApplication::translate("Sniff", "帧长度 %1 字节，捕获 %2 字节").arg(r.len).arg(r.capLen);
     case Qt::TextAlignmentRole:
         if (col == ColNo || col == ColLen)
             return int(Qt::AlignCenter);
@@ -92,14 +93,14 @@ QVariant PacketModel::headerData(int section, Qt::Orientation orientation, int r
     case ColProcess: return QStringLiteral("\u672c\u673a\u8fdb\u7a0b");
     case ColPid: return "PID";
     case ColDirection: return QStringLiteral("\u65b9\u5411");
-    case ColNo: return "编号";
-    case ColTime: return "时间";
-    case ColLen: return "长度";
-    case ColSrcMac: return "源 MAC 地址";
-    case ColDstMac: return "目的 MAC 地址";
-    case ColProto: return "协议";
-    case ColSrcIp: return "源 IP 地址";
-    case ColDstIp: return "目的 IP 地址";
+    case ColNo: return QCoreApplication::translate("Sniff", "编号");
+    case ColTime: return QCoreApplication::translate("Sniff", "时间");
+    case ColLen: return QCoreApplication::translate("Sniff", "长度");
+    case ColSrcMac: return QCoreApplication::translate("Sniff", "源 MAC 地址");
+    case ColDstMac: return QCoreApplication::translate("Sniff", "目的 MAC 地址");
+    case ColProto: return QCoreApplication::translate("Sniff", "协议");
+    case ColSrcIp: return QCoreApplication::translate("Sniff", "源 IP 地址");
+    case ColDstIp: return QCoreApplication::translate("Sniff", "目的 IP 地址");
     default: return QVariant();
     }
 }
@@ -298,7 +299,7 @@ QString PacketModel::filterLabel(Filter filter)
     case FilterSoap: return QStringLiteral("SOAP");
     case FilterMiracast: return QStringLiteral("Miracast");
     case FilterOnvif: return QStringLiteral("ONVIF");
-    case FilterVideo: return QStringLiteral("视频候选 RTP/RTCP/RTSP");
+    case FilterVideo: return QCoreApplication::translate("Sniff", "视频候选 RTP/RTCP/RTSP");
     case FilterDlna:  return QStringLiteral("DLNA");
     case FilterSnmp:  return QStringLiteral("SNMP");
     case FilterIcmp:  return QStringLiteral("ICMP");
@@ -306,7 +307,7 @@ QString PacketModel::filterLabel(Filter filter)
     case FilterArp:   return QStringLiteral("ARP");
     case FilterIpv4:  return QStringLiteral("IPv4");
     case FilterIpv6:  return QStringLiteral("IPv6");
-    case FilterOther: return QStringLiteral("其他");
+    case FilterOther: return QCoreApplication::translate("Sniff", "其他");
     default:          return QString();
     }
 }
