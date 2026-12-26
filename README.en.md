@@ -8,7 +8,12 @@
 
 1. **Capture the video.** Select an interface, enter `Capture video from camera 192.168.1.4` with your camera’s IP address, and press Enter. Then open the camera preview in your camera client. If you already have a capture file, open it and skip to step 2.
 2. **Find the stream.** Open **Media Streams** on the toolbar and locate the camera’s H.264 or H.265 stream.
+
+   ![RTP video stream selected in the Media Streams list](pic/media.png)
+
 3. **Play it.** Double-click the row or click **Play Selected Stream**.
+
+   ![Playback of the selected RTP video stream](pic/play.png)
 
 Windows uses Media Foundation and DirectX 11 for H.264 and H.265 playback. On Linux, install VLC, ffplay, or mpv.
 
