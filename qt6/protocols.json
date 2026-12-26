@@ -1,0 +1,15 @@
+{
+  "RTSP": {"children":["SDP"],"related":["RTP","RTCP"],"transport":["TCP"]},
+  "SIP": {"children":["SDP"],"related":["RTP","RTCP"],"transport":["TCP","UDP"]},
+  "GB28181": {"children":["SIP"],"related":["RTP","RTCP","PS"]},
+  "RTP": {"children":["H264","H265","AAC","PS"],"transport":["UDP","TCP"]},
+  "RTCP": {"children":["SR","RR","SDES","BYE","APP","RTPFB","PSFB","XR"],"transport":["UDP","TCP"]},
+  "SDP": {"children":["video","audio","application","text","message"]},
+  "ONVIF": {"children":["SOAP","WS-Discovery"],"transport":["TCP","UDP"]},
+  "SOAP": {"children":["WS-Discovery"],"transport":["TCP","UDP"]},
+  "UPnP": {"children":["SSDP","SOAP"],"transport":["TCP","UDP"]},
+  "DLNA": {"children":["SSDP","UPnP","SOAP","DIDL-Lite"],"transport":["UDP","TCP"]},
+  "Miracast": {"children":["RTSP","WFD"],"related":["RTP","RTCP"],"transport":["TCP","UDP"]},
+  "WS-Discovery": {"transport":["UDP","TCP"]},
+  "SSDP": {"transport":["UDP"]}
+}

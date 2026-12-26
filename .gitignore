@@ -1,0 +1,50 @@
+# Build output
+/qt6/build/
+/qt6/build-*/
+/qt6/bin/
+/dist/
+
+# Captured data
+/SavedData/
+
+
+# Binaries / object files
+*.exe
+*.dll
+*.o
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib.tmp
+
+# Old standalone icon files in the repository root (the app icon lives in qt6/mcf6.ico)
+/*.ico
+
+# Editor / OS junk
+.vs/
+.vscode/
+*.user
+*.aps
+Thumbs.db
+Desktop.ini
+/qt6/.qmake.stash
+/qt6/Makefile
+/mcp/__pycache__
+/wddivert-sdk/
+/wdcli/build/
+/wdcli/bin/
+/wdguard/build/
+/wdguard/bin/
+/wdguard/config.json
+
+/.zcode/
+/llama.cpp-build/
+/llama.cpp-src/
+/models/*
+!/models/sniffnl_v2.bin
+/Include/
+/Lib/
+*.pcap
+*.pcapng
+.env
