@@ -15,5 +15,6 @@ struct Plan {
     bool hasView() const { return selector.active() || displayOnly || !include.isEmpty() || !exclude.isEmpty() || !process.isEmpty(); }
 };
 QStringList infer(const QString &text);
+bool isNaturalLanguage(const QString &input);
 Plan compile(QString input);
 }

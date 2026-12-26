@@ -11,6 +11,39 @@
 int main(int argc,char **argv) {
     QCoreApplication app(argc,argv);
     int errors=0;
+    CHECK(!nl::isNaturalLanguage("tcp port 554"));
+    CHECK(!nl::isNaturalLanguage("host 192.168.1.4"));
+    CHECK(nl::isNaturalLanguage("抓视频"));
+    CHECK(nl::infer("capture video").contains("video"));
+    CHECK(nl::infer("capture rtsp").contains("rtsp"));
+    const auto equivalent = [&](QString en, QString zh) {
+        auto a=nl::compile(en), b=nl::compile(zh);
+        if (!nl::isNaturalLanguage(en) || !a.error.isEmpty() || !b.error.isEmpty()
+            || a.bpf!=b.bpf || a.include!=b.include || a.exclude!=b.exclude
+            || a.scope!=b.scope || a.displayOnly!=b.displayOnly
+            || a.selector.parent!=b.selector.parent || a.selector.child!=b.selector.child) {
+            fprintf(stderr,"Mismatch %s: %s [%s] vs [%s]\n",qPrintable(en),
+                    qPrintable(a.error),qPrintable(a.bpf),qPrintable(b.bpf));
+            ++errors;
+        }
+    };
+    equivalent("Capture video from camera 192.168.1.4","抓摄像头 192.168.1.4 的视频");
+    equivalent("please show only https","只看HTTPS");
+    equivalent("please capture rtsp audio","抓RTSP音频");
+    equivalent("capture video","抓视频");
+    equivalent("Show only HTTPS","只看HTTPS");
+    equivalent("Capture RTSP","抓RTSP");
+    equivalent("Show RTSP signaling","只看RTSP信令");
+    equivalent("capture RTSP audio","抓RTSP音频");
+    equivalent("capture ONVIF","抓ONVIF");
+    equivalent("capture traffic on port 8080","抓端口 8080");
+    equivalent("Exclude broadcast and multicast","排除广播和组播");
+    equivalent("please capture UDP packets","抓UDP");
+    equivalent("show TCP without UDP","只看TCP，排除UDP");
+    equivalent("capture printer traffic","抓打印机的包");
+    for (QString bad : {"capture video from camera","capture games","capture port 70000",
+                        "capture video from 192.168.1.999","exclude unknown"})
+        CHECK(!nl::compile(bad).error.isEmpty());
     if (!dynpcap::ensureLoaded()) return 2;
     auto dead=pcap_open_dead(DLT_EN10MB,65535);
     if (!dead) return 3;

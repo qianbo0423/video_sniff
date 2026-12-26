@@ -43,8 +43,11 @@ Desktop.ini
 /llama.cpp-src/
 /models/*
 !/models/sniffnl_v2.bin
+!/models/sniffnl_v3.bin
 /Include/
 /Lib/
 *.pcap
 *.pcapng
 .env
+/train/
+/training/

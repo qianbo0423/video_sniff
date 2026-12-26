@@ -196,7 +196,7 @@ void MainWindow::setupUi()
 
     auto *filterLabel = new QLabel("过滤规则", bar);
     m_filterEdit = new QLineEdit(bar);
-    m_filterEdit->setPlaceholderText("中文或 BPF，如抓 ONVIF、只看 SOAP、抓 Miracast");
+    m_filterEdit->setPlaceholderText("中文 / English / BPF: 抓 ONVIF, capture video, tcp port 554");
     m_filterEdit->setClearButtonEnabled(true);
     m_filterEdit->setToolTip("例如抓 GB28181、只看 H.264。按回车开始，“只看”保留候选流量。");
 
@@ -527,7 +527,7 @@ void MainWindow::updateFilterPlaceholder()
     switch (currentBackend()) {
     case CaptureBackend::Pktmon:
         m_filterEdit->setPlaceholderText(
-            "中文或 BPF，例如「抓打印机的包」或 tcp port 554");
+            "中文 / English / BPF: 抓视频, capture RTSP, tcp port 554");
         m_filterEdit->setToolTip("pktmon 实时抓取（Packet Monitor SDK），按 BPF 过滤；"
                                  "需要管理员权限，本机 127.0.0.1 回环请用 Npcap 或 WinDivert");
         break;
@@ -539,7 +539,7 @@ void MainWindow::updateFilterPlaceholder()
     case CaptureBackend::Npcap:
     default:
         m_filterEdit->setPlaceholderText(
-            "中文或 BPF，如抓 ONVIF、只看 SOAP、抓 Miracast");
+            "中文 / English / BPF: 抓 ONVIF, capture video, tcp port 554");
         m_filterEdit->setToolTip("例如抓 GB28181、只看 H.264。按回车开始，“只看”保留候选流量。");
         break;
     }
@@ -885,9 +885,9 @@ void MainWindow::onStart()
     const QString input = m_filterEdit->text().trimmed();
     nl::Plan plan;
     plan.bpf = input;
-    if (input.contains(QRegularExpression(QStringLiteral("[一-鿿]")))) {
+    if (nl::isNaturalLanguage(input)) {
         if (currentBackend() == CaptureBackend::WinDivert) {
-            m_statusState->setText("中文过滤请选 Npcap 或 pktmon，WinDivert 请使用原生语法");
+            m_statusState->setText("自然语言过滤请选 Npcap 或 pktmon，WinDivert 请使用原生语法");
             return;
         }
         plan = nl::compile(input);

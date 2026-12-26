@@ -3,6 +3,7 @@
         <file alias="mcf6.ico">mcf6.ico</file>
         <file alias="mcf6.png">mcf6.png</file>
         <file alias="sniffnl_v2.bin">../models/sniffnl_v2.bin</file>
+        <file alias="sniffnl_v3.bin">../models/sniffnl_v3.bin</file>
         <file alias="workspace.qss">src/workspace.qss</file>
     </qresource>
 </RCC>

@@ -2,26 +2,27 @@
 
 [简体中文](README.md) | **English**
 
-Video Sniff is a Qt 6 desktop analyzer for IP cameras on Windows and Linux. Capture traffic with a **Chinese natural-language filter**, **play RTP streams** directly from captured packets, or connect an AI assistant through the **[MCP server](mcp/README.md)**.
+Video Sniff is a Qt 6 desktop analyzer for IP cameras on Windows and Linux. Capture traffic with **English or Chinese commands**, **play RTP streams** directly from captured packets, or connect an AI assistant through the **[MCP server](mcp/README.md)**.
 
 ## Capture filters
 
-**Natural-language commands currently require Chinese.** The desktop app treats English-only input as filter syntax. For example, enter `port 8080` instead of `capture traffic on port 8080`.
+Select an interface, enter a command in the filter box, and press **Enter**. Replace the example address with your camera’s IP.
 
-Select an interface, enter a BPF expression in the filter box, and press **Enter**. Replace the example IP address with your camera’s address.
-
-| Goal | BPF expression |
+| Goal | English command |
 | --- | --- |
-| Capture all traffic to or from one camera | `host 192.168.1.4` |
-| Inspect RTSP signaling on the default TCP port | `tcp port 554` |
-| Capture TCP or UDP traffic on port 8080 | `port 8080` |
-| Exclude Ethernet broadcasts and multicast | `not ether multicast` |
+| Focus on video from one camera | `Capture video from camera 192.168.1.4` |
+| Capture an RTSP session | `capture RTSP` |
+| Inspect RTSP signaling | `show RTSP signaling` |
+| Filter by port | `capture traffic on port 8080` |
+| Exclude broadcast and multicast | `exclude broadcast and multicast` |
 
-### Offline Chinese commands
+Start with `capture`, `collect`, `show`, `display`, `filter`, `exclude`, or `ignore`. The parser supports short commands, not arbitrary English sentences. Some filters narrow the displayed list while the capture file retains additional packets. Use a BPF expression such as `host 192.168.1.4` to restrict capture at the interface.
 
-The [local inference engine](qt6/src/nlengine/inference.cpp) and [filter compiler](qt6/src/nlengine/compiler.cpp) translate [Chinese commands](README.md) into BPF and application-level filters. The **[open model weights](models/sniffnl_v2.bin)** (about 96 KiB) are embedded at build time. Filtering works offline without an API key or MCP client.
+### Offline models
 
-On Windows, choose Npcap or pktmon for Chinese commands. WinDivert requires its own filter syntax.
+The [inference engine](qt6/src/nlengine/inference.cpp) uses [v3](models/sniffnl_v3.bin) for English intent recognition and retains [v2](models/sniffnl_v2.bin) for Chinese. The [compiler](qt6/src/nlengine/compiler.cpp) also handles structured commands such as RTSP session scopes using protocol rules. Both models are embedded at build time. No API key or MCP service is required.
+
+On Windows, use Npcap or pktmon for natural language. WinDivert requires its own filter syntax.
 
 ## Connect an AI assistant
 

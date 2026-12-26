@@ -10,12 +10,13 @@
 
 namespace {
 struct Model {
+    bool poolPadding;
     QString chars;
     QStringList labels;
     QJsonObject vocabulary;
     QVector<float> weights;
-    Model() {
-        QFile f(":/sniffnl_v2.bin");
+    Model(const QString &path, bool padded) : poolPadding(padded) {
+        QFile f(path);
         if (!f.open(QIODevice::ReadOnly) || f.read(4) != "SNL2") return;
         auto size = f.read(4);
         if (size.size()!=4) return;
@@ -30,24 +31,32 @@ struct Model {
             weights.clear();
     }
 };
-const Model &network() { static const Model instance; return instance; }
+const Model &network(const QString &text)
+{
+    static const Model original(":/sniffnl_v2.bin", false);
+    static const Model bilingual(":/sniffnl_v3.bin", true);
+    static const QRegularExpression han("[一-鿿]");
+    return text.contains(han) ? original : bilingual;
+}
 }
 
 QStringList nl::infer(const QString &text)
 {
-    const auto &model=network();
+    const auto &model=network(text);
     if (model.weights.isEmpty()) return {};
     const auto *base=model.weights.constData();
     std::array<const float*,40> x{};
     for (int i=0;i<40;++i)
         x[i]=base+32*(i<text.size()?model.chars.indexOf(text[i])+2:0);
     auto p=base+(model.chars.size()+2)*32;
+    // v3 was trained with 40 padded positions. Preserve v2 window semantics.
+    const int length = model.poolPadding ? 40 : int(text.size());
     float features[144]{};
     for (int k=2;k<=4;++k) {
         auto bias=p+48*32*k;
         for (int c=0;c<48;++c) {
             float &peak=features[(k-2)*48+c];
-            for (int i=0;i<=qMin(40-k,int(text.size()));++i) {
+            for (int i=0;i<=qMin(40-k,length);++i) {
                 float v=bias[c];
                 for (int j=0;j<32;++j)
                     for (int t=0;t<k;++t)
@@ -70,7 +79,7 @@ QStringList nl::infer(const QString &text)
 
 QStringList groundedLabels(const QString &text, QString &remaining)
 {
-    const auto &model=network();
+    const auto &model=network(text);
     auto predicted=nl::infer(text);
     QStringList labels, matched;
     for (const auto &key:predicted) {

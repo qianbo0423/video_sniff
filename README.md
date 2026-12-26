@@ -2,24 +2,27 @@
 
 **简体中文** | [English](README.en.md)
 
-用中文输入 `抓摄像头 192.168.1.4 的视频`，抓到 RTP 包后打开 **媒体流**，双击一条流即可播放。也可以通过 [MCP Server](mcp/README.md) 让 AI 助手分析抓包文件或发起实时抓包。
+用中文或英文输入 `抓摄像头 192.168.1.4 的视频`，抓到 RTP 包后打开 **媒体流**，双击一条流即可播放。也可以通过 [MCP Server](mcp/README.md) 让 AI 助手分析抓包文件或发起实时抓包。
 
 本工具基于 Qt 6 Widgets，支持 Windows 和 Linux，可用于排查摄像头发现失败、RTSP 建连异常和视频卡顿等问题。
 
 ## 用自然语言抓包
 
-选择网卡，在过滤框中输入中文指令，按 **Enter** 开始抓包。请把示例地址换成设备的实际 IP。
+选择网卡，在过滤框中输入中文或英文指令，按 **Enter** 开始抓包。请把示例地址换成设备的实际 IP。
 
-| 想查看的流量 | 过滤框输入 |
-| --- | --- |
-| 指定摄像头的视频 | `抓摄像头 192.168.1.4 的视频` |
-| 流媒体会话控制 | `抓 RTSP` |
-| 指定端口 | `抓端口 8080` |
-| 排除广播和组播 | `排除广播和组播` |
+| 想查看的流量 | 中文指令 | 英文指令 |
+| --- | --- | --- |
+| 指定摄像头的视频 | `抓摄像头 192.168.1.4 的视频` | `Capture video from camera 192.168.1.4` |
+| RTSP 会话 | `抓 RTSP` | `capture RTSP` |
+| RTSP 信令 | `只看 RTSP 信令` | `show RTSP signaling` |
+| 指定端口 | `抓端口 8080` | `capture traffic on port 8080` |
+| 排除广播和组播 | `排除广播和组播` | `exclude broadcast and multicast` |
 
-程序在本地识别意图，结合规则生成 BPF 和应用层筛选条件。**[模型权重 sniffnl_v2.bin](models/sniffnl_v2.bin) 已随源码公开**（约 96 KiB），构建时自动嵌入程序，无需联网、API 密钥或 MCP 服务。实现见 [推理代码](qt6/src/nlengine/inference.cpp) 和 [过滤条件生成器](qt6/src/nlengine/compiler.cpp)。
+英文请用简短指令，以 `capture`、`collect`、`show`、`display`、`filter`、`exclude` 或 `ignore` 开头。部分条件仅筛选列表，抓包文件仍保留候选流量。
 
-过滤框也接受标准 BPF，例如 `host 192.168.1.4`。Windows 下使用中文指令请选择 Npcap 或 pktmon，WinDivert 仅接受其原生过滤语法。
+英文意图识别使用 [v3 双语权重](models/sniffnl_v3.bin)，中文沿用 [v2 权重](models/sniffnl_v2.bin)。两者均在构建时嵌入，无需联网或 API 密钥。RTSP 会话等结构化指令复用协议规则。参见[推理代码](qt6/src/nlengine/inference.cpp)和[过滤条件生成器](qt6/src/nlengine/compiler.cpp)。
+
+过滤框也接受标准 BPF，例如 `host 192.168.1.4`。Windows 下使用自然语言指令请选择 Npcap 或 pktmon，WinDivert 仅接受其原生过滤语法。
 
 > 详细构建与环境说明见 [`qt6/README.md`](qt6/README.md)。
 

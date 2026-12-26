@@ -40,12 +40,24 @@ bool nl::Plan::matches(const PacketRecord &r) const
     return !protocol || found;
 }
 
+namespace {
+const QRegularExpression englishCommand(
+    R"(^(?:please\s+)?(capture|collect|show|display|filter|exclude|ignore)\s+(?:only\s+)?)",
+    QRegularExpression::CaseInsensitiveOption);
+const QRegularExpression chineseText("[一-鿿]");
+}
+
+bool nl::isNaturalLanguage(const QString &input)
+{
+    return input.contains(chineseText) || englishCommand.match(input.trimmed()).hasMatch();
+}
+
 nl::Plan nl::compile(QString input)
 {
     Plan plan;
     auto fail=[](QString message){ Plan p; p.error=message; return p; };
     QString text=input.trimmed().toLower();
-    if(text.size()>128) return fail("中文过滤条件请限制在 128 个字符以内");
+    if(text.size()>128) return fail("过滤条件请限制在 128 个字符以内");
     QStringList terms,positive,negative;
     static const QRegularExpression ip(R"((?<![0-9.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9.]))");
     auto address=ip.match(text);
@@ -55,6 +67,32 @@ nl::Plan nl::compile(QString input)
                 return fail("IPv4 地址无效");
         terms<<"host "+address.captured();
         text.remove(address.capturedStart(),address.capturedLength());
+    }
+    const auto command = englishCommand.match(text);
+    const bool english = command.hasMatch() && !text.contains(chineseText);
+    if (english) {
+        const QString verb = command.captured(1);
+        const bool display = verb=="show" || verb=="display" || verb=="filter";
+        const bool exclude = verb=="exclude" || verb=="ignore";
+        QString body = text.mid(command.capturedEnd()).simplified();
+        if (body.contains(QRegularExpression(R"(\b(?:camera|webcam|tv)\b)")) && !address.hasMatch())
+            return fail("Specify the device IPv4 address.");
+        // Reuse the catalog and RTSP session parser for structured requests.
+        static const QRegularExpression structured(
+            R"(^(rtsp|onvif|soap|dlna|upnp|miracast|ssdp|ws-discovery)(?: (session|signaling|audio|video|soap|ssdp|discovery))?(?: packets| traffic)?$)");
+        const auto m = structured.match(body);
+        if (!exclude && m.hasMatch()) {
+            static const QHash<QString,QString> detail = {
+                {"session","会话"},{"signaling","信令"},{"audio","音频"},
+                {"video","视频"},{"discovery","发现"}};
+            text = (display ? QStringLiteral("只看") : QStringLiteral("抓")) + m.captured(1)
+                + detail.value(m.captured(2),m.captured(2));
+        } else {
+            body.replace(QRegularExpression(R"(\b(?:excluding|except|exclude|without|ignore)\b)"),"排除");
+            if (body.contains("排除") && address.hasMatch())
+                return fail("Use BPF for combined address and exclusion filters.");
+            text = (exclude ? QStringLiteral("排除") : QString()) + body;
+        }
     }
     static const QRegularExpression serviceSyntax(
         R"(^(?:帮我|请|我要)?(抓取|抓|采集|捕获|只看|查看|显示|看)\s*(?:所有的?|全部的?)?\s*(onvif|soap|dlna|upnp|miracast|wi-?fi\s*display|wfd|无线投屏|无线显示|投屏|ws-?discovery|ssdp)\s*的?\s*(soap|ssdp|ws-?discovery|发现|信令|rtsp|rtp|rtcp)?\s*(?:协议|数据包|数据|包|流量|会话)?$)");
@@ -192,6 +230,11 @@ nl::Plan nl::compile(QString input)
         if(part.size()>40) return fail("单个条件过长，请简化描述");
         QString remaining;
         auto labels=groundedLabels(part,remaining);
+        if (english) {
+            remaining.remove(QRegularExpression(R"(\b(?:all|the|only|packets?|traffic|data|on|from|for|and|or|streams?)\b)"));
+            if (!remaining.simplified().isEmpty())
+                return fail("Unknown filter. Try 'capture video' or a BPF expression.");
+        }
         remaining.remove(QRegularExpression("帮忙|帮我|抓取|抓|只看|查看|只要|显示|看看|看一下|看|筛选|过滤出|分析|我想要|我要|保留|找出|采集|相关|协议|报文|通信|网络|设备|进程|那台|这台|客厅|卧室|那边|上的|一下|给我|请|把|的|包|流量|数据|所有|全部|只|仅|或是|或者|或|以及|并且|和|与|、|，|,|\\s"));
         if(!remaining.isEmpty() || (i && labels.isEmpty())) return fail("未识别条件，请输入具体协议、设备地址或进程");
         for(const auto &tag:labels) {
@@ -212,7 +255,7 @@ nl::Plan nl::compile(QString input)
     if(positive.size()>1 && !plan.include.isEmpty()) return fail("请简化协议组合，避免歧义");
     if(!positive.isEmpty()) terms<<"("+positive.join(" or ")+")";
     if(!negative.isEmpty()) terms<<"not ("+negative.join(" or ")+")";
-    if(terms.isEmpty() && !plan.hasView()) return fail("无法识别，请输入中文过滤条件或 BPF");
+    if(terms.isEmpty() && !plan.hasView()) return fail("无法识别，请输入过滤条件或 BPF");
     if(terms.isEmpty()) terms<<(plan.include.isEmpty() && plan.process.isEmpty() ? "greater 0" : "(tcp or udp)");
     plan.bpf=terms.join(" and ");
     plan.summary=input;
