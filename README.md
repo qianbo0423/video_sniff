@@ -1,4 +1,6 @@
-# 视频监控网络抓包分析工具（sniff_qt6）
+
+
+**简体中文** | [English](README.en.md)
 
 一款基于 **Qt 6 Widgets** 开发的桌面抓包与协议分析工具，面向安防视频监控、流媒体排障和网络协议教学场景。软件基于 Npcap / libpcap 抓包，支持 Windows 与 Linux（Ubuntu / Debian），核心解析模块与界面解耦，可实时查看数据包、按协议过滤会话、分析音视频媒体流并导出裸流文件。
 
