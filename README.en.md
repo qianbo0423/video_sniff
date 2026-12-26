@@ -2,7 +2,17 @@
 
 [简体中文](README.md) | **English**
 
-Video Sniff is a Qt 6 desktop analyzer for IP cameras on Windows and Linux. Capture traffic with **English or Chinese commands**, **play RTP streams** directly from captured packets, or connect an AI assistant through the **[MCP server](mcp/README.md)**.
+**Play camera video directly from captured packets without exporting a video file.** You can also open a saved PCAP and replay the RTP video it contains.
+
+## From capture to playback
+
+1. **Capture the video.** Select an interface, enter `Capture video from camera 192.168.1.4` with your camera’s IP address, and press Enter. Then open the camera preview in your camera client. If you already have a capture file, open it and skip to step 2.
+2. **Find the stream.** Open **Media Streams** on the toolbar and locate the camera’s H.264 or H.265 stream.
+3. **Play it.** Double-click the row or click **Play Selected Stream**.
+
+Windows uses Media Foundation and DirectX 11 for H.264 and H.265 playback. On Linux, install VLC, ffplay, or mpv.
+
+Video Sniff also supports English and Chinese capture commands and connects to AI assistants through the [MCP server](mcp/README.md).
 
 ## Capture filters
 
@@ -38,15 +48,13 @@ Build [sniffcli](qt6/sniffcli.pro), install the dependencies with `python -m pip
 
 The desktop interface is primarily in Chinese. Control names in this guide are translated into English.
 
-## Investigate and play an RTP stream
+## Troubleshoot RTP playback
 
 1. Open a capture file or select the network interface that carries the camera traffic. For a live capture, a BPF filter such as `host 192.168.1.10` limits traffic to one camera. Substitute its actual address.
 2. Start playback on the camera client. Inspect the RTSP requests and responses to see which transport and ports the client negotiated. Filtering only on TCP port 554 can leave out media carried over UDP.
 3. Right-click a packet and choose **Follow Stream** to read the conversation in both directions. Select individual packets to inspect decoded fields alongside the raw bytes.
 4. Open **Media Streams** to find RTP streams grouped by network flow and SSRC. Compare RTP sequence gaps with loss and jitter reported in RTCP before drawing conclusions about playback issues.
-5. Double-click a recognized stream or select **Play Selected Stream**. You can play one stream at a time without exporting it first.
-
-Windows uses Media Foundation and DirectX 11 for H.264 and H.265 playback. On Linux, install VLC, ffplay, or mpv. If video starts with corrupted frames, try capturing a longer segment that includes a keyframe.
+5. If video starts with corrupted frames, try capturing a longer segment that includes a keyframe.
 
 ## Protocols and export formats
 
