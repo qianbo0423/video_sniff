@@ -2,6 +2,7 @@
 #include "packetmodel.h"
 
 #include <QFont>
+#include <algorithm>
 #include <utility>
 
 PacketModel::PacketModel(QObject *parent)
@@ -38,13 +39,13 @@ QVariant PacketModel::data(const QModelIndex &index, int role) const
         case ColProto: return r.proto;
         case ColSrcIp: return r.srcIp;
         case ColDstIp: return r.dstIp;
-        case ColProcess: return r.processName.isEmpty() ? QStringLiteral("\u672a\u77e5") : r.processName;
+        case ColProcess: return r.processName.isEmpty() ? QCoreApplication::translate("Sniff", "未知") : r.processName;
         case ColPid: return r.processId ? QString::number(r.processId) : QStringLiteral("-");
         case ColDirection:
             switch (r.direction) {
-            case PacketRecord::Outgoing: return QStringLiteral("\u53d1\u9001");
-            case PacketRecord::Incoming: return QStringLiteral("\u63a5\u6536");
-            case PacketRecord::Local: return QStringLiteral("\u672c\u673a");
+            case PacketRecord::Outgoing: return QCoreApplication::translate("Sniff", "发送");
+            case PacketRecord::Incoming: return QCoreApplication::translate("Sniff", "接收");
+            case PacketRecord::Local: return QCoreApplication::translate("Sniff", "本机");
             default: return QStringLiteral("-");
             }
         default: return QVariant();
@@ -90,9 +91,9 @@ QVariant PacketModel::headerData(int section, Qt::Orientation orientation, int r
         return QAbstractTableModel::headerData(section, orientation, role);
 
     switch (section) {
-    case ColProcess: return QStringLiteral("\u672c\u673a\u8fdb\u7a0b");
+    case ColProcess: return QCoreApplication::translate("Sniff", "本机进程");
     case ColPid: return "PID";
-    case ColDirection: return QStringLiteral("\u65b9\u5411");
+    case ColDirection: return QCoreApplication::translate("Sniff", "方向");
     case ColNo: return QCoreApplication::translate("Sniff", "编号");
     case ColTime: return QCoreApplication::translate("Sniff", "时间");
     case ColLen: return QCoreApplication::translate("Sniff", "长度");
@@ -211,9 +212,15 @@ void PacketModel::rebuildVisible()
 }
 
 // A statistics card represents the whole capture, regardless of the current view.
-void PacketModel::showCategory(Filter filter)
+int PacketModel::visibleRow(int recordIndex) const
 {
-    m_plan = {};
+    const auto it = std::lower_bound(m_visible.cbegin(), m_visible.cend(), recordIndex);
+    return it != m_visible.cend() && *it == recordIndex ? int(it - m_visible.cbegin()) : -1;
+}
+
+void PacketModel::showCategory(Filter filter, const nl::Plan &plan)
+{
+    m_plan = plan;
     m_sessionKey.clear();
     m_sessionLabel.clear();
     m_excludeFilter = FilterAll;

@@ -55,6 +55,7 @@ struct DetailGroup {
 
 struct PacketRecord {
     QString service;
+    bool parsedHttp = false;
     bool soap = false, discovery = false, ssdp = false, upnp = false;
     bool serviceMatch = true;
     quint64 index = 0;

@@ -1,5 +1,11 @@
+#include "assistantcommand.h"
 #include <QTranslator>
+#include "detailtext.h"
 #include "mainwindow.h"
+#include "security/securitywindow.h"
+#include "forensics/window.h"
+#include "rca/window.h"
+#include "panorama.h"
 #include "mediastream.h"
 #include "mediaplayer.h"
 #ifdef Q_OS_WIN
@@ -49,6 +55,13 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 #include <QSplitter>
+#include <QNetworkProxy>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 
 #ifdef Q_OS_WIN
 #include <winsock2.h>
@@ -108,6 +121,7 @@ MainWindow::MainWindow(QWidget *parent)
 {
     setupUi();
     setupStyle();
+    restoreGeometry(QSettings().value("windows/main").toByteArray());
     updateFilterPlaceholder();
     updateStats();
     loadDevices();
@@ -117,6 +131,10 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
+    delete m_securityWindow.data();
+    delete m_rcaWindow.data();
+    delete m_panorama.data();
+    delete m_archiveWindow.data();
     if (m_worker) {
         m_worker->requestStop();
         m_worker->wait(15000);
@@ -130,6 +148,11 @@ void MainWindow::closeEvent(QCloseEvent *event)
         m_worker->requestStop();
         m_worker->wait(15000);
     }
+    QSettings().setValue("windows/main",saveGeometry());
+    if (m_securityWindow) m_securityWindow->close();
+    if (m_rcaWindow) m_rcaWindow->close();
+    if (m_panorama) m_panorama->close();
+    if (m_archiveWindow) m_archiveWindow->close();
     event->accept();
 }
 
@@ -154,7 +177,7 @@ void MainWindow::setupUi()
 {
 
     resize(1380, 860);
-    setMinimumSize(1000, 640);
+    setMinimumSize(860, 600);
 
     auto *central = new QWidget(this);
     setCentralWidget(central);
@@ -241,12 +264,75 @@ void MainWindow::setupUi()
     barLay->addWidget(m_openBtn);
     barLay->addWidget(m_saveBtn);
     barLay->addWidget(m_mediaBtn);
+    auto *securityButton = new QPushButton(bar);
+    connect(securityButton, &QPushButton::clicked, this, [this] {
+        if (m_securityWindow) return WorkspaceWindow::focusWindow(m_securityWindow);
+        m_securityWindow = security::showWindow(this, m_model->records(), [this](security::Selection choice) {
+            WorkspaceWindow::focusWindow(this);
+            if (choice.ip.isEmpty()) return;
+            nl::Plan plan;
+            plan.endpoint = choice.ip;
+            plan.summary = "IP · " + choice.ip;
+            m_model->showCategory(PacketModel::FilterAll, plan);
+            updateFilterUi();
+            if (choice.row >= 0) {
+                const int visible = m_model->visibleRow(choice.row);
+                if (visible >= 0) {
+                    const auto index = m_model->index(visible, 0);
+                    m_table->setCurrentIndex(index);
+                    m_table->scrollTo(index, QAbstractItemView::PositionAtCenter);
+                }
+            }
+        });
+    });
     auto *query = new QHBoxLayout;
     query->setSpacing(8);
     query->addWidget(filterLabel);
     query->addWidget(m_filterEdit,1);
     query->addWidget(m_startBtn);
     query->addWidget(m_stopBtn);
+    m_archiveBtn = new QPushButton(bar);
+    query->addWidget(m_archiveBtn);
+    query->addWidget(securityButton);
+    auto *rcaButton = new QPushButton("RCA", bar);
+    query->addWidget(rcaButton);
+    connect(rcaButton, &QPushButton::clicked, this, [this] {
+        if (m_rcaWindow) return WorkspaceWindow::focusWindow(m_rcaWindow);
+        m_rcaWindow = rca::showWindow(m_model->records(), [this](int row){ locatePacket(row); });
+    });
+    auto *panoramaButton = new QPushButton("3D", bar);
+    panoramaButton->setObjectName("panoramaButton");
+    query->addWidget(panoramaButton);
+    connect(panoramaButton, &QPushButton::clicked, this, [this] {
+        showPanorama();
+    });
+    connect(m_archiveBtn, &QPushButton::clicked, this, [this] {
+        if (m_archiveWindow) {
+            syncArchiveDevice();
+            return WorkspaceWindow::focusWindow(m_archiveWindow);
+        }
+        m_archiveWindow = forensic::showWindow(this, {}, {}, [this](forensic::Selection choice) {
+            WorkspaceWindow::focusWindow(this);
+            if (m_worker) {
+                statusBar()->showMessage(QCoreApplication::translate("Sniff","请先停止抓包再回看取证文件"),5000);
+                return;
+            }
+            if (choice.path.isEmpty() || !openCapture(choice.path)) return;
+            const auto &flow = choice.flow;
+            PacketRecord packet;
+            packet.srcIp = flow.a;
+            packet.dstIp = flow.b;
+            packet.srcPort = flow.pa;
+            packet.dstPort = flow.pb;
+            packet.transport = flow.proto;
+            if (flow.proto == "TCP" || flow.proto == "UDP") {
+                m_model->setSessionFilter(PacketModel::sessionKey(packet), PacketModel::sessionLabel(packet));
+                updateFilterUi();
+            }
+        });
+        syncArchiveDevice();
+    });
+    connect(m_deviceCombo,&QComboBox::currentIndexChanged,this,&MainWindow::syncArchiveDevice);
     controls->addLayout(query);
     root->addWidget(bar);
 
@@ -283,7 +369,7 @@ void MainWindow::setupUi()
         language->setCurrentIndex(1);
         qApp->installTranslator(english);
     }
-    query->addWidget(language);
+    barLay->addWidget(language);
     connect(language, &QComboBox::currentIndexChanged, this, [english, language](int index) {
         if (index == 1)
             qApp->installTranslator(english);
@@ -375,7 +461,7 @@ void MainWindow::setupUi()
     m_table->setColumnWidth(PacketModel::ColDstIp, 130);
     m_table->setColumnWidth(PacketModel::ColProcess, 140);
     m_table->setColumnWidth(PacketModel::ColPid, 76);
-    m_table->setColumnWidth(PacketModel::ColDirection, 64);
+    m_table->setColumnWidth(PacketModel::ColDirection, 96);
 
     auto *rightSplit = new QSplitter(Qt::Vertical, mainSplit);
     rightSplit->setChildrenCollapsible(false);
@@ -483,6 +569,43 @@ void MainWindow::setupUi()
         statLay->setColumnStretch(c, 1);
     root->addWidget(statWidget);
 
+    auto *aiPanel = new QFrame(central);
+    aiPanel->setObjectName("panel");
+    auto *aiLayout = new QVBoxLayout(aiPanel);
+    auto *aiHead = new QLabel(aiPanel);
+    aiHead->setObjectName("heading");
+    aiLayout->addWidget(aiHead);
+    m_aiView = new QPlainTextEdit(aiPanel);
+    m_aiView->setReadOnly(true);
+    m_aiView->setMaximumHeight(150);
+    aiLayout->addWidget(m_aiView);
+    auto *aiRow = new QHBoxLayout;
+    m_aiPrompt = new QLineEdit(aiPanel);
+    m_aiButton = new QPushButton(aiPanel);
+    m_aiModel = new QComboBox(aiPanel);
+    m_aiModel->setEditable(true);
+    m_aiModel->addItems({"qwen3.5:4b","qwen3:8b","qwen3:4b"});
+    m_aiView->setMaximumBlockCount(500);
+    m_aiPrompt->setObjectName("aiPrompt");
+    m_aiView->setObjectName("aiAnswer");
+    aiRow->addWidget(m_aiModel);
+    aiRow->addWidget(m_aiPrompt, 1);
+    aiRow->addWidget(m_aiButton);
+    aiLayout->addLayout(aiRow);
+    root->addWidget(aiPanel);
+    auto *aiVisible = new QCheckBox(this);
+    aiVisible->setObjectName("aiAssistantVisible");
+    aiVisible->setChecked(prefs.value("aiAssistantVisible", true).toBool());
+    aiPanel->setHidden(!aiVisible->isChecked());
+    connect(aiVisible, &QCheckBox::toggled, aiPanel, [aiPanel](bool visible) {
+        aiPanel->setVisible(visible);
+        QSettings("sniff_qt6", "sniff_qt6").setValue("aiAssistantVisible", visible);
+    });
+    connect(m_aiButton, &QPushButton::clicked, this, &MainWindow::onAiAnalyze);
+    connect(m_aiPrompt, &QLineEdit::returnPressed, this, &MainWindow::onAiAnalyze);
+    m_aiNetwork = new QNetworkAccessManager(this);
+    m_aiNetwork->setProxy(QNetworkProxy::NoProxy);
+
     // ---- status bar ----
     m_statusState = new QLabel(QCoreApplication::translate("Sniff", "就绪"), this);
     m_statusState->setTextFormat(Qt::PlainText);
@@ -490,8 +613,20 @@ void MainWindow::setupUi()
     m_statusFile->setTextInteractionFlags(Qt::TextSelectableByMouse);
     statusBar()->addWidget(m_statusState);
     statusBar()->addWidget(m_statusFile, 1);
+    statusBar()->addPermanentWidget(aiVisible);
 
-    auto refreshText = [this, backendLabel, devLabel, filterLabel, brand, noiseLabel]() {
+    auto refreshText = [this, backendLabel, devLabel, filterLabel, brand, noiseLabel, securityButton, aiHead, aiVisible, rcaButton, panoramaButton]() {
+        panoramaButton->setToolTip(QCoreApplication::translate("Panorama", "网络全景"));
+        rcaButton->setToolTip(QCoreApplication::translate("RCA", "RCA · 根因分析"));
+        aiVisible->setText(QCoreApplication::translate("Assistant", "AI 助手"));
+        aiHead->setText(QCoreApplication::translate("Assistant", "AI 助手 · 本机 Ollama   |   界面命令可离线使用"));
+        m_aiView->setPlaceholderText(QCoreApplication::translate("Assistant", "当前状态  ·  协议统计  ·  打开文件  ·  只看 RTP  ·  显示全部  ·  打开媒体流  ·  开始抓包  ·  停止抓包"));
+        m_aiPrompt->setPlaceholderText(QCoreApplication::translate("Assistant", "开始抓 UDP 包 · 只看 UDP · 停止抓包 · 或提问"));
+        m_aiModel->setToolTip(QCoreApplication::translate("Assistant", "可输入本机已安装的模型名称"));
+        m_aiButton->setText(m_aiReply ? QCoreApplication::translate("Sniff", "取消")
+                                      : QCoreApplication::translate("Sniff", "发送", "AI action"));
+        securityButton->setText(QCoreApplication::translate("Sniff", "安全中心"));
+        m_archiveBtn->setText(QCoreApplication::translate("Sniff", "流量取证"));
         setWindowTitle(QCoreApplication::translate("Sniff", "网络嗅探器  %1").arg(QCoreApplication::applicationVersion()));
         backendLabel->setText(QCoreApplication::translate("Sniff", "抓取方式"));
         m_backendCombo->setToolTip(QCoreApplication::translate("Sniff", "选择抓取后端：Npcap 使用 pcap 驱动（回环请选回环适配器）；pktmon 使用 Windows 自带 Packet Monitor 实时流（需管理员，不含 127.0.0.1 回环）；WinDivert 使用 WinDivert 驱动（需管理员，支持回环）"));
@@ -520,7 +655,12 @@ void MainWindow::setupUi()
         updateFilterPlaceholder();
         updateEmptyHint();
         updateFilterUi();
+        if (m_table->currentIndex().isValid()) showRecord(m_table->currentIndex().row());
         m_model->headerDataChanged(Qt::Horizontal, 0, m_model->columnCount() - 1);
+        if (m_model->rowCount() > 0)
+            m_model->dataChanged(m_model->index(0, PacketModel::ColProcess),
+                                 m_model->index(m_model->rowCount() - 1, PacketModel::ColDirection),
+                                 {Qt::DisplayRole, Qt::ToolTipRole});
         m_deviceCombo->setItemText(0, currentBackend() == CaptureBackend::Npcap
             ? QCoreApplication::translate("Sniff", "请选择网卡…")
             : QCoreApplication::translate("Sniff", "请选择抓取范围…"));
@@ -557,6 +697,140 @@ void MainWindow::setupUi()
             this, &MainWindow::onCurrentRowChanged);
     connect(m_table, &QTableView::customContextMenuRequested,
             this, &MainWindow::onTableContextMenu);
+}
+
+void MainWindow::onAiAnalyze()
+{
+    if (m_aiReply) {
+        m_aiReply->abort();
+        return;
+    }
+    const QString prompt = m_aiPrompt->text().trimmed();
+    if (prompt.isEmpty()) return;
+    m_aiPrompt->clear();
+    m_aiView->appendPlainText(QCoreApplication::translate("Assistant", "\n你 · ") + prompt);
+    auto report = [this](const QString &s) { m_aiView->appendPlainText("sniff · " + s); };
+    const auto cmd = assistant::parse(prompt);
+    using assistant::Action;
+    if (cmd.action == Action::Unsupported)
+        return report(QCoreApplication::translate("Assistant", "不支持该抓包协议，未启动采集。"));
+    if (cmd.action == Action::Filter) {
+        const QHash<QString, PacketModel::Filter> filters{
+            {"ALL", PacketModel::FilterAll}, {"全部", PacketModel::FilterAll}, {"所有", PacketModel::FilterAll},
+            {"TCP",PacketModel::FilterTcp},{"UDP",PacketModel::FilterUdp},{"RTP",PacketModel::FilterRtp},
+            {"RTCP",PacketModel::FilterRtcp},{"RTSP",PacketModel::FilterRtsp},{"SIP",PacketModel::FilterSip},
+            {"ONVIF",PacketModel::FilterOnvif},{"HTTP",PacketModel::FilterHttp},{"HTTPS",PacketModel::FilterHttps},
+            {"ICMP",PacketModel::FilterIcmp},{"ARP",PacketModel::FilterArp},{"ICMPV6",PacketModel::FilterIcmp6},
+            {"IPV4",PacketModel::FilterIpv4},{"IPV6",PacketModel::FilterIpv6},{"SOAP",PacketModel::FilterSoap},
+            {"SNMP",PacketModel::FilterSnmp},{"DLNA",PacketModel::FilterDlna},{"MIRACAST",PacketModel::FilterMiracast},
+            {"OTHER",PacketModel::FilterOther}};
+        const QString key = cmd.value;
+        if (!filters.contains(key)) return report(QCoreApplication::translate("Assistant", "不支持该协议，请选择统计卡片中的协议。"));
+        applyFilter(filters.value(key));
+        return report(QCoreApplication::translate("Assistant", "列表筛选 %1 · 可见 %2 / %3 包").arg(filters.value(key) == PacketModel::FilterAll ? QCoreApplication::translate("Assistant", "全部") : key).arg(m_model->rowCount()).arg(m_model->totalRowCount()));
+    }
+    if (cmd.action == Action::Open) {
+        if (m_worker) return report(QCoreApplication::translate("Assistant", "请先停止抓包。"));
+        report(QCoreApplication::translate("Assistant", "请选择抓包文件。"));
+        onOpen();
+        return;
+    }
+    if (cmd.action == Action::Media) {
+        if (!m_model->totalRowCount()) return report(QCoreApplication::translate("Assistant", "当前没有数据包。"));
+        report(QCoreApplication::translate("Assistant", "正在识别媒体流，双击目标流即可播放。"));
+        onMediaStreams();
+        return;
+    }
+    if (cmd.action == Action::Start) {
+        if (m_worker) return report(QCoreApplication::translate("Assistant", "已有抓包任务，未改变过滤条件。"));
+        if (!m_startBtn->isEnabled() || m_deviceCombo->currentIndex() <= 0)
+            return report(QCoreApplication::translate("Assistant", "请先选择可用网卡。"));
+        const QString previous = m_filterEdit->text();
+        if (!cmd.value.isEmpty()) {
+            const QString proto = cmd.value.toLower();
+            const bool simple = proto=="tcp" || proto=="udp" || proto=="icmp" || proto=="arp";
+            if (currentBackend()==CaptureBackend::WinDivert && (!simple || proto=="arp"))
+                return report(QCoreApplication::translate("Assistant", "此协议请使用 Npcap 或 pktmon，未启动采集。"));
+            const QString condition = simple ? proto : QCoreApplication::translate("Assistant", "抓 ") + cmd.value;
+            if (!simple) {
+                const auto plan = nl::compile(condition);
+                if (!nl::isNaturalLanguage(condition) || !plan.error.isEmpty()
+                    || (plan.bpf.trimmed().isEmpty() && plan.scope==RtspScope::None && !plan.hasView()))
+                    return report(QCoreApplication::translate("Assistant", "无法生成该协议的抓包条件，未启动采集。"));
+            }
+            m_filterEdit->setText(condition);
+        }
+        report(QCoreApplication::translate("Assistant", "准备采集 · ") + m_deviceCombo->currentText() + " · " +
+               (m_filterEdit->text().isEmpty() ? QCoreApplication::translate("Assistant", "沿用当前设置") : m_filterEdit->text()));
+        onStart();
+        if (!m_worker) {
+            m_filterEdit->setText(previous);
+            return report(QCoreApplication::translate("Assistant", "未启动 · ") + m_statusState->text());
+        }
+        m_assistantCapture = true;
+        m_waitingForPacket = true;
+        return report(QCoreApplication::translate("Assistant", "已提交启动请求，等待首批数据。"));
+    }
+    if (cmd.action == Action::Stop) {
+        if (!m_worker) return report(QCoreApplication::translate("Assistant", "当前没有抓包任务。"));
+        if (!m_stopBtn->isEnabled()) return report(QCoreApplication::translate("Assistant", "正在停止，请稍候。"));
+        m_assistantCapture = true;
+        m_waitingForPacket = false;
+        onStop();
+        return report(m_statusState->text());
+    }
+    QStringList counts;
+    for (auto *card : m_filterCards) {
+        if (!card) continue;
+        auto *title = card->findChild<QLabel *>("statTitle");
+        auto *value = card->findChild<QLabel *>("statValue");
+        if (title && value) counts << title->text() + "=" + value->text();
+    }
+    const QString summary = QCoreApplication::translate("Assistant", "可见 %1 / %2 包 · %3\n%4")
+        .arg(m_model->rowCount()).arg(m_model->totalRowCount())
+        .arg(m_worker ? QCoreApplication::translate("Assistant", "抓包中") : QCoreApplication::translate("Assistant", "未抓包"), counts.join("  "));
+    if (cmd.action == Action::State) {
+        return report(QString("%1 · %2 · %3\n%4\n%5").arg(m_backendCombo->currentText(),
+            m_deviceCombo->currentText(), QFileInfo(m_currentFile).fileName(), m_statusFilter->text(), summary));
+    }
+    const QString model = m_aiModel->currentText().trimmed();
+    if (model.isEmpty() || model.contains("cloud", Qt::CaseInsensitive))
+        return report(QCoreApplication::translate("Assistant", "请选择本地 Ollama 模型。"));
+    const QString system = QCoreApplication::translate("Assistant", "你是 sniff 视频诊断助手。简洁回答。只根据提问时的统计快照判断，不能推断未提供的丢包率、会话或画面。你没有执行操作的权限，禁止声称操作成功。操作指令有：只看 RTP、显示全部、打开文件、打开媒体流、开始抓包、停止抓包、当前状态。\n") + summary;
+    const QJsonArray messages{QJsonObject{{"role","system"},{"content",system}},
+                              QJsonObject{{"role","user"},{"content",prompt}}};
+    const QJsonObject body{{"model",model},{"messages",messages},{"stream",false},{"think",false}};
+    QNetworkRequest request(QUrl("http://127.0.0.1:11434/api/chat"));
+    request.setHeader(QNetworkRequest::ContentTypeHeader,"application/json");
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::ManualRedirectPolicy);
+    request.setTransferTimeout(90000);
+    m_aiReply = m_aiNetwork->post(request,QJsonDocument(body).toJson(QJsonDocument::Compact));
+    m_aiPrompt->setEnabled(false);
+    m_aiModel->setEnabled(false);
+    m_aiButton->setText(QCoreApplication::translate("Sniff", "取消"));
+    connect(m_aiReply,&QNetworkReply::finished,this,&MainWindow::onAiReply);
+}
+
+void MainWindow::onAiReply()
+{
+    auto *reply = m_aiReply;
+    m_aiReply = nullptr;
+    reply->deleteLater();
+    m_aiPrompt->setEnabled(true);
+    m_aiModel->setEnabled(true);
+    m_aiButton->setText(QCoreApplication::translate("Sniff", "发送", "AI action"));
+    m_aiPrompt->setFocus();
+    const auto data = QJsonDocument::fromJson(reply->readAll()).object();
+    QString answer = data.value("message").toObject().value("content").toString().trimmed();
+    if (reply->error()==QNetworkReply::OperationCanceledError)
+        answer = QCoreApplication::translate("Assistant", "已取消请求。");
+    else if (!data.value("error").toString().isEmpty())
+        answer = "Ollama · " + data.value("error").toString().left(500);
+    else if (reply->error()!=QNetworkReply::NoError)
+        answer = QCoreApplication::translate("Assistant", "请检查本机 Ollama 服务和模型。 ") + reply->errorString();
+    else if (answer.isEmpty())
+        answer = QCoreApplication::translate("Assistant", "Ollama 没有返回有效回答。");
+    m_aiView->appendPlainText("AI · " + answer);
 }
 
 void MainWindow::setupStyle()
@@ -628,6 +902,15 @@ QString MainWindow::composeCaptureFilter(const QString &user) const
     const QString noise = terms.join(QStringLiteral(" or "));
     return user.isEmpty() ? QStringLiteral("not (%1)").arg(noise)
                           : QStringLiteral("(%1) and not (%2)").arg(user, noise);
+}
+
+void MainWindow::syncArchiveDevice()
+{
+    if (!m_archiveWindow) return;
+    const int i = m_deviceCombo->currentIndex()-1;
+    const bool valid = currentBackend() == CaptureBackend::Npcap && i >= 0 && i < m_devices.size();
+    m_archiveWindow->updateDevice(valid ? m_devices.at(i).name : QString(),
+                                  valid ? m_deviceCombo->currentText() : QString());
 }
 
 void MainWindow::loadDevices()
@@ -769,6 +1052,7 @@ void MainWindow::updateActionState()
         m_backendCombo->setEnabled(!running);
     m_deviceCombo->setEnabled(!running);
     m_openBtn->setEnabled(!running);
+
     m_mediaBtn->setEnabled(!running && m_model->totalRowCount() > 0);
     const bool canSave = !running && !m_currentFile.isEmpty() && QFileInfo::exists(m_currentFile);
     m_saveBtn->setEnabled(canSave);
@@ -847,7 +1131,7 @@ void MainWindow::updateFilterUi()
     }
     QStringList filterParts;
     if (m_model->plan().hasView() && !m_model->plan().summary.isEmpty())
-        filterParts << m_model->plan().summary;
+        filterParts << detailtext::filterSummary(m_model->plan().summary);
     if (active != PacketModel::FilterAll)
         filterParts << QCoreApplication::translate("Sniff", "协议: %1").arg(PacketModel::filterLabel(active));
     if (excluded != PacketModel::FilterAll)
@@ -861,6 +1145,27 @@ void MainWindow::updateFilterUi()
     m_statusFilter->setToolTip(hint);
     m_statusFilter->setStyleSheet(filterParts.isEmpty() ? "color:#abb8ca;" : "color:#ffd08a;");
     updateCountLabel();
+}
+
+void MainWindow::locatePacket(int row)
+{
+    if (row < 0 || row >= m_model->totalRowCount()) return;
+    if (m_model->visibleRow(row) < 0) {
+        m_model->showCategory(PacketModel::FilterAll);
+        updateFilterUi();
+    }
+    const auto index = m_model->index(m_model->visibleRow(row), 0);
+    m_table->setCurrentIndex(index);
+    m_table->scrollTo(index, QAbstractItemView::PositionAtCenter);
+    WorkspaceWindow::focusWindow(this);
+}
+
+void MainWindow::showPanorama(const QString &ip)
+{
+    if (!m_panorama)
+        m_panorama = panorama::showWindow(m_model->records(), [this](int row){ locatePacket(row); });
+    else WorkspaceWindow::focusWindow(m_panorama);
+    if (!ip.isEmpty()) m_panorama->focusIp(ip);
 }
 
 void MainWindow::onTableContextMenu(const QPoint &pos)
@@ -879,6 +1184,12 @@ void MainWindow::onTableContextMenu(const QPoint &pos)
         const QString label = PacketModel::sessionLabel(*rec);
         const bool streamable = (rec->transport == QLatin1String("TCP")
                                  || rec->transport == QLatin1String("UDP"));
+        for (const auto &ip : {rec->srcIp, rec->dstIp}) {
+            if (ip.isEmpty()) continue;
+            auto *action = menu.addAction(QCoreApplication::translate("Panorama","在三维全景中定位 %1").arg(ip));
+            connect(action, &QAction::triggered, this, [this, ip]{ showPanorama(ip); });
+            if (rec->srcIp == rec->dstIp) break;
+        }
         QAction *followAct = menu.addAction(QCoreApplication::translate("Sniff", "追踪流（整个会话）…"));
         followAct->setEnabled(streamable);
         if (streamable) {
@@ -992,6 +1303,9 @@ void MainWindow::onStart()
     const QString outPath = QDir(dataDir).filePath(fileName);
 
     m_model->clear();
+    if (m_rcaWindow) m_rcaWindow->resetCapture();
+    if (m_panorama) m_panorama->resetCapture();
+    if (m_securityWindow) m_securityWindow->resetCapture();
     m_model->setPlan(plan);
     m_stats = PktCount{};
     updateStats();
@@ -1035,6 +1349,10 @@ void MainWindow::onCaptureBatch(const QVector<PacketRecord> &batch, const PktCou
         return;
     QScrollBar *sb = m_table->verticalScrollBar();
     const bool atBottom = (sb->value() >= sb->maximum() - 4);
+    if (m_waitingForPacket && !batch.isEmpty()) {
+        m_waitingForPacket = false;
+        m_aiView->appendPlainText(QCoreApplication::translate("Assistant", "sniff · 正在采集，已收到首批数据。"));
+    }
     m_stats = stats;
     m_model->appendBatch(batch);
     updateStats();
@@ -1054,6 +1372,13 @@ void MainWindow::onWorkerFinished()
     const QString warn = w->warningText();
     const QString out = w->outputFile();
     const quint64 total = w->totalPackets();
+    if (m_assistantCapture && !m_closing) {
+        m_aiView->appendPlainText(err.isEmpty()
+            ? QCoreApplication::translate("Assistant", "sniff · 采集已结束，共 %1 包。").arg(total)
+            : QCoreApplication::translate("Assistant", "sniff · 采集失败 · ") + err);
+    }
+    m_assistantCapture = false;
+    m_waitingForPacket = false;
     w->deleteLater();
 
     if (m_closing)
@@ -1121,16 +1446,25 @@ void MainWindow::onOpen()
     if (path.isEmpty())
         return;
 
+    openCapture(path);
+}
+
+bool MainWindow::openCapture(const QString &path)
+{
     QVector<PacketRecord> records;
-    m_stats = PktCount{};
+    PktCount stats;
     QString err;
-    if (!loadPcapFile(path, records, m_stats, nullptr, &err)) {
+    if (!loadPcapFile(path, records, stats, nullptr, &err)) {
         QMessageBox::warning(this, QCoreApplication::translate("Sniff", "打开失败"), QCoreApplication::translate("Sniff", "无法打开抓包文件：\n") + err);
-        return;
+        return false;
     }
 
+    m_stats = stats;
     QApplication::setOverrideCursor(Qt::WaitCursor);
     m_model->clear();
+    if (m_rcaWindow) m_rcaWindow->resetCapture();
+    if (m_panorama) m_panorama->resetCapture();
+    if (m_securityWindow) m_securityWindow->resetCapture();
     m_detailTree->clear();
     m_hexView->clear();
     m_currentFile.clear();
@@ -1163,6 +1497,7 @@ void MainWindow::onOpen()
     updateCountLabel();
     m_statusFile->setText(QCoreApplication::translate("Sniff", "抓包文件: ") + QDir::toNativeSeparators(path));
     updateActionState();
+    return true;
 }
 
 void MainWindow::onMediaStreams()
@@ -1351,13 +1686,17 @@ void MainWindow::showRecord(int row)
 
     m_detailTree->setUpdatesEnabled(false);
     m_detailTree->clear();
-    auto addGroup = [](auto &self, QTreeWidgetItem *parent, const DetailGroup &g) -> void {
-        auto *item = new QTreeWidgetItem(parent, QStringList(g.title));
+    const bool english=detailtext::english();
+    auto addGroup = [english](auto &self, QTreeWidgetItem *parent, const DetailGroup &g) -> void {
+        static const QStringList headers={"IPv4","IPv6","TCP","UDP","RTP","ICMP","ICMPv6","ARP","以太网帧"};
+        const bool localize=english && (headers.contains(g.title) || g.title.startsWith("回环帧 ")
+            || g.title.startsWith("IPv6 ") || g.title.startsWith("RTCP "));
+        auto *item = new QTreeWidgetItem(parent, QStringList(localize?detailtext::header(g.title):g.title));
         QFont f = item->font(0);
         f.setBold(true);
         item->setFont(0, f);
         for (const auto &line : g.lines)
-            new QTreeWidgetItem(item, QStringList(line));
+            new QTreeWidgetItem(item, QStringList(localize?detailtext::header(line):line));
         for (const auto &child : g.children)
             self(self, item, child);
     };

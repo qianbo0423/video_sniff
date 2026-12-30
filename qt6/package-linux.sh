@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="${1:-1.0.0}"
+VERSION="${1:-1.1.0}"
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(dirname "$ROOT")"
@@ -26,7 +26,7 @@ cat > "$STAGE/USAGE.txt" <<EOF
 Video Sniff Qt6 v${VERSION} (Linux x86_64)
 
 运行依赖：
-- Qt 6 Base（Widgets），例如 Ubuntu/Debian: sudo apt install qt6-base-dev qt6-l10n-tools
+- Qt 6 Base（Widgets、SQL），例如 Ubuntu/Debian: sudo apt install qt6-base-dev libqt6opengl6-dev qt6-l10n-tools libqt6sql6-sqlite
 - libpcap，例如 Ubuntu/Debian: sudo apt install libpcap-dev
 
 使用方式：

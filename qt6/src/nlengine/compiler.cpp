@@ -24,6 +24,7 @@ bool matchesTag(const QString &tag,const PacketRecord &r)
 }
 bool nl::Plan::matches(const PacketRecord &r) const
 {
+    if (!endpoint.isEmpty() && r.srcIp != endpoint && r.dstIp != endpoint) return false;
     if (!selector.matches(r)) return false;
     if (displayOnly && !r.serviceMatch) return false;
     if(!process.isEmpty() && r.processName.compare(process,Qt::CaseInsensitive)) return false;

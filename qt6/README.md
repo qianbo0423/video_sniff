@@ -1,5 +1,7 @@
 # 网络嗅探器 Qt6 版
 
+> **开发状态**　Video Sniff 目前功能尚不完善，正在持续更新中。
+
 基于原 MFC 抓包程序重写的 Qt 6 Widgets 界面，核心抓包/解析与界面解耦。
 
 界面截图见上级 [README](../README.zh-CN.md#从抓包到播放)。
@@ -35,7 +37,7 @@ windeployqt --release --no-translations --no-quick-import --no-system-d3d-compil
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential qt6-base-dev qt6-l10n-tools qt6-image-formats-plugins libpcap-dev
+sudo apt install -y build-essential qt6-base-dev libqt6opengl6-dev qt6-l10n-tools qt6-image-formats-plugins libqt6sql6-sqlite libpcap-dev
 
 cd /path/to/video_sniff/qt6
 mkdir -p build-linux
@@ -58,10 +60,10 @@ sudo setcap cap_net_raw,cap_net_admin+eip bin/sniff_qt6
 ## 打包发行版
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File package.ps1 -Version 1.0.0
+powershell -ExecutionPolicy Bypass -File package.ps1 -Version 1.1.0
 ```
 
-生成 `../dist/sniff_qt6-1.0.0-win64.zip`（精简部署，约 12 MB 压缩包）。Linux 下使用 `./package-linux.sh 1.0.0` 生成 `../dist/sniff_qt6-1.0.0-linux-x86_64.tar.gz`。
+生成 `../dist/sniff_qt6-1.1.0-win64.zip`（精简部署）。Linux 下使用 `./package-linux.sh 1.1.0` 生成 `../dist/sniff_qt6-1.1.0-linux-x86_64.tar.gz`。
 
 ## 目录
 

@@ -1,8 +1,13 @@
 #pragma once
 
 #include <QMainWindow>
+#include <QPointer>
+class WorkspaceWindow;
+namespace panorama { class Window; }
+
 #include <QModelIndex>
 #include <QVector>
+
 
 #include "packetcore.h"
 #include "packetmodel.h"
@@ -20,6 +25,8 @@ class QTableView;
 class QTreeWidget;
 class QPlainTextEdit;
 class QCloseEvent;
+class QNetworkAccessManager;
+class QNetworkReply;
 class CaptureWorker;
 
 class MainWindow : public QMainWindow
@@ -45,6 +52,8 @@ private slots:
     void onCurrentRowChanged(const QModelIndex &current, const QModelIndex &previous);
     void onCaptureBatch(const QVector<PacketRecord> &batch, const PktCount &stats);
     void onWorkerFinished();
+    void onAiAnalyze();
+    void onAiReply();
 
 private:
     struct DeviceItem {
@@ -52,7 +61,13 @@ private:
         QString description;
     };
 
+    QPointer<WorkspaceWindow> m_securityWindow, m_archiveWindow, m_rcaWindow;
+    QPointer<panorama::Window> m_panorama;
+    void showPanorama(const QString &ip = {});
+    void locatePacket(int row);
+    void syncArchiveDevice();
     void setupUi();
+    bool openCapture(const QString &path);
     void setupStyle();
     void loadDevices();
     void updateFilterPlaceholder();
@@ -67,6 +82,7 @@ private:
     void updateCountLabel();
     void showRecord(int row);
 
+
     QComboBox *m_backendCombo = nullptr;
     QComboBox *m_deviceCombo = nullptr;
     QLineEdit *m_filterEdit = nullptr;
@@ -78,10 +94,17 @@ private:
     QPushButton *m_saveBtn = nullptr;
     QPushButton *m_openBtn = nullptr;
     QPushButton *m_mediaBtn = nullptr;
+    QPushButton *m_archiveBtn = nullptr;
     QTableView *m_table = nullptr;
     PacketModel *m_model = nullptr;
     QTreeWidget *m_detailTree = nullptr;
     QPlainTextEdit *m_hexView = nullptr;
+    QPlainTextEdit *m_aiView = nullptr;
+    QLineEdit *m_aiPrompt = nullptr;
+    QPushButton *m_aiButton = nullptr;
+    QNetworkAccessManager *m_aiNetwork = nullptr;
+    QNetworkReply *m_aiReply = nullptr;
+    QComboBox *m_aiModel = nullptr;
 
     QLabel *m_lblTcp = nullptr;
     QLabel *m_lblUdp = nullptr;
@@ -117,6 +140,8 @@ private:
     QString m_lastDeviceDescription;
     CaptureWorker *m_worker = nullptr;
     QString m_currentFile;
+    bool m_assistantCapture = false;
+    bool m_waitingForPacket = false;
     bool m_closing = false;
     PktCount m_stats;
 };

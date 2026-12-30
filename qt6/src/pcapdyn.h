@@ -24,6 +24,8 @@ extern pcap_t *(*p_open_live)(const char *, int, int, int, char *);
 extern pcap_t *(*p_open_dead)(int, int);
 extern pcap_t *(*p_open_offline)(const char *, char *);
 extern int (*p_next_ex)(pcap_t *, struct pcap_pkthdr **, const u_char **);
+extern int (*p_setnonblock)(pcap_t *, int, char *);
+extern int (*p_stats)(pcap_t *, struct pcap_stat *);
 extern int (*p_compile)(pcap_t *, struct bpf_program *, const char *, int,
                         bpf_u_int32);
 extern int (*p_setfilter)(pcap_t *, struct bpf_program *);
@@ -44,6 +46,8 @@ extern int (*p_offline_filter)(const struct bpf_program *,
 #define pcap_open_dead dynpcap::p_open_dead
 #define pcap_open_offline dynpcap::p_open_offline
 #define pcap_next_ex dynpcap::p_next_ex
+#define pcap_setnonblock dynpcap::p_setnonblock
+#define pcap_stats dynpcap::p_stats
 #define pcap_compile dynpcap::p_compile
 #define pcap_setfilter dynpcap::p_setfilter
 #define pcap_freecode dynpcap::p_freecode

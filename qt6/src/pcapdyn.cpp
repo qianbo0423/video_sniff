@@ -13,6 +13,8 @@ pcap_t *(*p_open_live)(const char *, int, int, int, char *) = nullptr;
 pcap_t *(*p_open_dead)(int, int) = nullptr;
 pcap_t *(*p_open_offline)(const char *, char *) = nullptr;
 int (*p_next_ex)(pcap_t *, struct pcap_pkthdr **, const u_char **) = nullptr;
+int (*p_setnonblock)(pcap_t *, int, char *) = nullptr;
+int (*p_stats)(pcap_t *, struct pcap_stat *) = nullptr;
 int (*p_compile)(pcap_t *, struct bpf_program *, const char *, int,
                  bpf_u_int32) = nullptr;
 int (*p_setfilter)(pcap_t *, struct bpf_program *) = nullptr;
@@ -41,6 +43,8 @@ Entry kEntries[] = {
     {"pcap_open_dead", reinterpret_cast<void **>(&p_open_dead)},
     {"pcap_open_offline", reinterpret_cast<void **>(&p_open_offline)},
     {"pcap_next_ex", reinterpret_cast<void **>(&p_next_ex)},
+    {"pcap_setnonblock", reinterpret_cast<void **>(&p_setnonblock)},
+    {"pcap_stats", reinterpret_cast<void **>(&p_stats)},
     {"pcap_compile", reinterpret_cast<void **>(&p_compile)},
     {"pcap_setfilter", reinterpret_cast<void **>(&p_setfilter)},
     {"pcap_freecode", reinterpret_cast<void **>(&p_freecode)},

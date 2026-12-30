@@ -1,8 +1,8 @@
-QT += core gui widgets
+QT += core gui widgets sql
 
 TEMPLATE = app
 TARGET = sniff_qt6
-VERSION = 1.0.0
+VERSION = 1.1.0
 CONFIG += c++17 release
 CONFIG -= debug_and_release
 
@@ -25,6 +25,11 @@ win32 {
 SOURCES += \
     src/main.cpp \
     src/mainwindow.cpp \
+    src/security/securitywindow.cpp \
+    src/security/monitor.cpp \
+    src/forensics/archive.cpp \
+    src/forensics/recorder.cpp \
+    src/forensics/window.cpp \
     src/packetmodel.cpp \
     src/captureworker.cpp \
     src/mediaplayer.cpp \
@@ -32,6 +37,12 @@ SOURCES += \
 
 HEADERS += \
     src/mainwindow.h \
+    src/workspacewindow.h \
+    src/security/securitywindow.h \
+    src/security/monitor.h \
+    src/forensics/archive.h \
+    src/forensics/recorder.h \
+    src/forensics/window.h \
     src/packetmodel.h \
     src/captureworker.h \
     src/pktmonsdk.h \
@@ -45,3 +56,12 @@ HEADERS += src/nlengine/nlengine.h
 
 CONFIG += lrelease embed_translations
 TRANSLATIONS += sniff_en.ts
+
+SOURCES += src/rca/analyzer.cpp src/rca/rcawindow.cpp
+HEADERS += src/rca/analyzer.h src/rca/window.h
+
+QT += openglwidgets
+SOURCES += src/panorama.cpp
+HEADERS += src/panorama.h
+
+HEADERS += src/detailtext.h src/assistantcommand.h

@@ -11,7 +11,7 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     QApplication::setOrganizationName("sniff");
     QApplication::setApplicationName("SniffQt6");
-    QApplication::setApplicationVersion(QStringLiteral("1.0.0"));
+    QApplication::setApplicationVersion(QStringLiteral("1.1.0"));
     QApplication::setStyle(QStyleFactory::create("Fusion"));
 
 #ifdef Q_OS_WIN

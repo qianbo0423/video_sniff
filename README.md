@@ -2,18 +2,41 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
+> **Development status** — Video Sniff is still incomplete and is being actively updated.
+
 **Capture IP camera traffic with a plain English or Chinese command, then double-click a detected stream to play the video.**
+
+## What's new in 1.1.0
+
+[Download the Windows x64 portable ZIP](https://github.com/qianbo0423/video_sniff/releases/tag/v1.1.0). Extract the entire folder and run `sniff_qt6.exe`. For an offline trial, open a PCAP or PCAPNG file.
+
+- **RCA → RTP** shows per-stream jitter, estimated video frame rate, sequence gaps, late arrivals and duplicates. Double-click one of the last 100 packets to inspect it. Missing clock or frame information limits estimates. Capture drops can look like network loss.
+- **RCA → TCP** groups repeated SYNs, duplicate ACKs and suspected retransmissions. Expand a finding to inspect individual packets and related evidence.
+- **3D** shows observed traffic or an imported JSON inventory. Dashed lines indicate logical groups. Select a device to inspect captured traffic.
+- **Traffic Archive** stores rotating PCAP segments with a searchable index. **Security Center** summarizes observed traffic locally.
+- Toggle **AI Assistant** in the status bar. The app remembers its visibility and language. Local commands work without Ollama.
+- **Workspace and language** Open Security Center and Traffic Archive alongside the capture window. English coverage now includes more protocol details, traffic directions, local process information, AI Assistant and analysis panels.
 
 ## Key features
 
 - **Natural language capture.** Type `Capture video from camera 192.168.1.4` without writing a BPF filter. Commands are processed locally.
 - **Double-click to play, no export required.** Video Sniff automatically detects RTP streams. Double-click a stream to play H.264 or H.265 video. To save a copy, select one or more streams and export them as PS, H.264, H.265 or AAC files.
 - **Offline analysis.** Open PCAP or PCAPNG files to inspect protocol details, follow sessions and replay video.
+- **Security Center.** Inspect observed IPs, traffic totals and a 60-second chart across the entire live or saved capture. Events summarize parsed plaintext HTTP messages and sources reaching 100 ICMP or ICMPv6 packets in a calendar second. Double-click an event to filter both directions by IP and select the latest triggering packet. These local, passive indicators require review.
 - **AI integration.** Connect an AI assistant through the [MCP server](mcp/README.md) to analyze saved captures or start a live capture.
 
 Available on Windows and Linux.
 
-Choose **English** or **简体中文** from the list next to **Stop** (停止). The interface switches immediately and remembers your choice on the next launch.
+
+## Traffic Archive
+
+Security Center and Traffic Archive open as independent windows. Reopening either brings it to the front. Back to capture keeps the window open. Close the main window to exit the application. Each window remembers its own position and size.
+
+Select an authorized Npcap/libpcap adapter, stop normal capture, open **Traffic Archive** and click **Record**. Recording is opt-in and ignores main-window capture filters. Closing the archive stops recording. Search sealed segments by local time overlap, IP, port or protocol. Rows summarize both directions within each segment. Locking protects the whole segment from automatic rotation. Stop recording before opening, verifying or exporting a segment. Exports contain **all** its traffic.
+
+Segments seal at 32 MiB, 300 seconds or 25,000 packets by default. Opening a new segment clears expired and then oldest unlocked segments to reserve space within the 4 GiB PCAP budget. Default retention is seven days. SQLite and incomplete files require extra disk space. The archive path appears in the window. Restrict access to this directory. Recovery locks structurally complete interrupted files with a newly computed SHA-256 digest and leaves truncated files untouched.
+
+Choose **English** or **简体中文** from the toolbar. The interface switches immediately and remembers your choice on the next launch.
 
 ## From capture to playback
 
@@ -113,7 +136,7 @@ mingw32-make -j4
 
 ```bash
 sudo apt update
-sudo apt install build-essential qt6-base-dev qt6-l10n-tools qt6-image-formats-plugins libpcap-dev
+sudo apt install build-essential qt6-base-dev qt6-l10n-tools qt6-image-formats-plugins libqt6sql6-sqlite libpcap-dev
 mkdir -p qt6/build-linux
 cd qt6/build-linux
 /usr/lib/qt6/bin/qmake ../sniff_qt6.pro

@@ -29,22 +29,15 @@ inline quint32 b32(const QByteArray &b, int off)
            | quint32(static_cast<unsigned char>(p[3]));
 }
 
-struct L4Info {
-    bool ok = false;
-    bool isTcp = false;
-    quint16 sport = 0;
-    quint16 dport = 0;
-    quint32 seq = 0;
-    bool syn = false;
-    bool ack = false;
-    QByteArray payload;
-};
+} // namespace
 
+namespace follow {
 // Extract the transport payload (TCP/UDP) from a captured frame.
 // Supports Ethernet, DLT_NULL and DLT_LOOP link layers.
 // IPv4 fragments other than the first one are ignored.
 bool extractL4(const QByteArray &f, int linkType, L4Info &out)
 {
+    out = {};
     const int n = f.size();
     int off = 0;
     int ethType = 0;
@@ -160,6 +153,10 @@ bool extractL4(const QByteArray &f, int linkType, L4Info &out)
         out.sport = b16(f, l4off);
         out.dport = b16(f, l4off + 2);
         out.seq = b32(f, l4off + 4);
+        out.ackNumber = b32(f, l4off + 8);
+        out.window = b16(f, l4off + 14);
+        out.fin = (u8(f, l4off + 13) & 1) != 0;
+        out.rst = (u8(f, l4off + 13) & 4) != 0;
         out.syn = (u8(f, l4off + 13) & 0x02) != 0;
         out.ack = (u8(f, l4off + 13) & 0x10) != 0;
         const int doff = (u8(f, l4off + 12) >> 4) * 4;
@@ -187,6 +184,10 @@ bool extractL4(const QByteArray &f, int linkType, L4Info &out)
     }
     return false;
 }
+} // namespace follow
+
+namespace {
+
 
 bool isDiscoveryPort(quint16 p)
 {

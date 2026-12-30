@@ -2,18 +2,56 @@
 
 [English](README.md) | **简体中文**
 
+> **开发状态**　Video Sniff 目前功能尚不完善，正在持续更新中。
+
 **用一句中文或英文指令抓取摄像头的视频包，双击识别出的媒体流就能直接回放。**
+
+## 1.1.0 更新
+
+[下载 Windows x64 便携包](https://github.com/qianbo0423/video_sniff/releases/tag/v1.1.0)。完整解压后启动 `sniff_qt6.exe`，也可以直接打开 PCAP 或 PCAPNG 文件离线分析。
+
+- **RCA → RTP** 按流显示抖动、估算帧率、疑似丢包、乱序和重复包。双击最近 100 个包中的任意一条即可定位。时钟或帧边界未知时，部分指标无法计算。抓包遗漏也会产生序号缺口。
+- **RCA → TCP** 聚合重复 SYN、重复 ACK 和疑似重传。展开事件可查看报文和关联证据。
+- **3D 网络全景** 支持导入 JSON 资产清单，查看品牌、IP 和实际通信。虚线仅表示逻辑分组。
+- **流量归档** 支持分段保存和检索 PCAP。**安全中心** 根据已抓取的流量进行被动分析。
+- **AI 助手** 可在状态栏隐藏或恢复，程序会记住显示状态和语言。离线命令无需 Ollama。
+- **多窗口与英文界面** 安全中心和流量取证可与抓包窗口并排使用。补充了协议详情、收发方向、本机进程、AI 助手、RCA 和安全中心的英文翻译。
 
 ## 核心功能
 
 - **自然语言抓包**。输入 `抓摄像头 192.168.1.4 的视频` 即可指定摄像头，无需手写 BPF 规则。指令在本地解析。
 - **双击直接播放，无需先导出**。程序自动识别 RTP 媒体流，双击即可播放 H.264 或 H.265 视频。需要保存时，可选中一条或多条流，导出为 PS、H.264、H.265 或 AAC 文件。
 - **离线分析**。打开已有的 PCAP 或 PCAPNG 文件，查看协议详情、追踪会话并回放视频。
+- **安全中心**。查看当前抓包的通信 IP、收发流量和最近 60 秒的趋势。实时和离线分析均使用全部已抓到的包，不受列表筛选影响。
 - **AI 助手接入**。通过 [MCP Server](mcp/README.md) 让 AI 助手分析抓包文件或发起实时抓包。
 
 支持 Windows 和 Linux。
 
-在“停止”右侧的语言下拉框中选择 **简体中文** 或 **English**，界面立即切换。下次启动时会保留你的选择。
+在工具栏的语言下拉框中选择 **简体中文** 或 **English**，界面立即切换。下次启动时会保留你的选择。
+
+## 多窗口工作
+
+「安全中心」和「流量取证」可以与抓包主窗口并排显示或移到其他屏幕。再次点击入口会唤起已有窗口。「返回抓包」只切换焦点，关闭主窗口会退出整个应用。各窗口分别记住大小和位置。
+
+主窗口切换抓包文件或开始新抓包后，安全中心会更新当前分析。双击事件可在主窗口定位，安全中心继续显示。普通抓包期间可查询取证记录，回看文件前需先停止普通抓包。
+
+## 全流量取证
+
+1. 在主界面选择 **Npcap** 和已获授权的网卡，打开 **流量取证**。仅查询历史数据时无需选择网卡。录制期间切换主窗口网卡会在下次录制时生效。
+2. 设置分片、配额和保留期限，点击 **开始录制**。取证单独读取该网卡可见的所有报文，不继承主界面的 BPF、自然语言或排除规则。关闭取证窗口会停止录制并封存最后一片。普通抓包不会自动归档。
+3. 按本地时间、IP、端口和传输协议查询已封存的分片。结果按每片内的双向五元组汇总。时间条件按首次和末次时间与查询窗口重叠匹配，计数涵盖该行的整个片内会话。跨片的会话会分行显示。
+4. 选中任意行可锁定整片，避免被自动清理。停止录制后可以校验 SHA-256、导出整个 PCAP 到库外或双击回看。TCP、UDP 会自动按所选会话筛选，点击「显示全部」可查看整片。**导出整片也包含其他会话**。
+
+默认每片 32 MiB、300 秒或 25,000 包，任一达到就封存。默认配额 4 GiB、保留 7 天。开新片前预留整片空间，先清理过期和最旧的未锁定分片。锁定分片占满配额时停止录制。配额只计算受管理的 PCAP 文件，SQLite、未恢复的残片和导出副本另占空间。停止录制期间不会定时清理。
+
+库位于当前用户本地应用数据目录下的 `Forensics`，具体路径显示在窗口底部。下次打开时会尝试恢复结构完整的中断分片，重新计算摘要并锁定，来源标为 `Recovered`。不完整文件保留原样。操作记录可查看最近 300 条。锁定仅阻止程序轮转，摘要和日志都在本机，不能证明文件在首次计算摘要前的完整性。原始报文可能含敏感信息，请限制存储和导出目录的访问权限。
+
+## 查看安全事件
+
+安全中心按来源 IP 汇总成功解析的明文 HTTP 消息，以及同一来源在一个自然秒内达到 100 个 ICMP 或 ICMPv6 包的情况。高频事件每秒最多记一次。这些提示需要结合实际业务核对，不能据此判定发生了攻击。
+
+双击事件可按该 IP 筛选双向通信并定位到最近的触发包。双击资产可定位到该 IP 最近的包。点击「显示全部」清除显示筛选。只想退出时，点击「返回抓包」保留原筛选。分析在本地进行，不发送探测请求。
+
 
 ## 从抓包到播放
 
@@ -217,7 +255,7 @@ windeployqt --release --no-translations --no-quick-import --no-system-d3d-compil
 
 精简部署后保留的运行时文件：
 
-- `Qt6Core.dll`、`Qt6Gui.dll`、`Qt6Widgets.dll`、`Qt6Network.dll`
+- `Qt6Core.dll`、`Qt6Gui.dll`、`Qt6Widgets.dll`、`Qt6Network.dll`、`Qt6Sql.dll`、`sqldrivers/qsqlite.dll`
 - `libgcc_s_seh-1.dll`、`libstdc++-6.dll`、`libwinpthread-1.dll`
 - `platforms/qwindows.dll`、`imageformats/qico.dll`
 
@@ -227,7 +265,7 @@ windeployqt --release --no-translations --no-quick-import --no-system-d3d-compil
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential qt6-base-dev qt6-l10n-tools qt6-image-formats-plugins libpcap-dev
+sudo apt install -y build-essential qt6-base-dev qt6-l10n-tools qt6-image-formats-plugins libqt6sql6-sqlite libpcap-dev
 
 cd qt6
 mkdir -p build-linux
@@ -247,30 +285,30 @@ sudo setcap cap_net_raw,cap_net_admin+eip bin/sniff_qt6
 
 ## 打包发行版
 
-当前版本：`1.0.0`
+当前版本：`1.1.0`
 
 Windows（先完成构建）：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File qt6\package.ps1 -Version 1.0.0
+powershell -ExecutionPolicy Bypass -File qt6\package.ps1 -Version 1.1.0
 ```
 
-生成 `dist/sniff_qt6-1.0.0-win64.zip`：精简动态部署，解压约 28 MB，压缩包约 12 MB。
+生成 `dist/sniff_qt6-1.1.0-win64.zip`：精简动态部署。
 
 Linux（先完成构建）：
 
 ```bash
 chmod +x qt6/package-linux.sh
-./qt6/package-linux.sh 1.0.0
+./qt6/package-linux.sh 1.1.0
 ```
 
-生成 `dist/sniff_qt6-1.0.0-linux-x86_64.tar.gz`：使用系统 Qt 6 与 libpcap，压缩包体积很小。
+生成 `dist/sniff_qt6-1.1.0-linux-x86_64.tar.gz`：使用系统 Qt 6 与 libpcap，压缩包体积很小。
 
 说明：
 
 - 打包脚本会自动复制可执行文件、精简后的依赖库/插件、README 与 `USAGE.txt` 使用说明
 - 版本号需要同步修改：`qt6/sniff_qt6.pro`（`VERSION`）、`qt6/src/main.cpp`、`qt6/app.rc`，以及打包时传入的 `-Version` / 版本参数
-- `dist/` 已加入 `.gitignore`，打包产物不进入 Git；发布时上传到 Gitee Releases 并关联版本 tag（如 `v1.0.0`）
+- `dist/` 已加入 `.gitignore`，打包产物不进入 Git；发布时上传到 GitHub Releases 并关联版本 tag（如 `v1.1.0`）
 
 ## 典型使用场景
 

@@ -1,0 +1,7 @@
+{"hosts":[
+        {"ip":"192.0.2.10","name":"East Gate","type":"bullet","model":"Demo 01","category":"cam"},
+        {"ip":"192.0.2.12","name":"Lobby","type":"dome"},
+        {"ip":"192.0.2.14","name":"Parking","type":"ptz"},
+        {"ip":"192.0.2.18","name":"Recorder","category":"nvr"},
+        {"ip":"192.0.2.30","hostname":"Hall","type":"fisheye"}
+    ]}

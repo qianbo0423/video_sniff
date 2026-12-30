@@ -66,7 +66,8 @@ public:
     const PacketRecord *recordAt(int row) const;
 
     void setFilter(Filter filter);
-    void showCategory(Filter filter);
+    void showCategory(Filter filter, const nl::Plan &plan = {});
+    int visibleRow(int recordIndex) const;
     Filter filter() const { return m_filter; }
     // Exclude mode: hide records belonging to the given card category
     // (e.g. filter DLNA/SSDP noise out while everything else stays visible).

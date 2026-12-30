@@ -9,6 +9,23 @@
 
 namespace follow {
 
+struct L4Info {
+    bool ok = false;
+    bool isTcp = false;
+    quint16 sport = 0;
+    quint16 dport = 0;
+    quint32 seq = 0;
+    quint32 ackNumber = 0;
+    quint16 window = 0;
+    bool fin = false;
+    bool rst = false;
+    bool syn = false;
+    bool ack = false;
+    QByteArray payload;
+};
+
+bool extractL4(const QByteArray &f, int linkType, L4Info &out);
+
 // One piece of application payload in capture order. TCP pieces are already
 // deduplicated by sequence number; UDP pieces are individual datagrams.
 struct Segment {

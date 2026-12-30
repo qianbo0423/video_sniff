@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.1.0",
     [string]$QtBin = "C:\Qt\6.8.2\mingw_64\bin"
 )
 
@@ -38,7 +38,7 @@ foreach ($component in @("gcc", "mingw-w64", "winpthreads")) {
     Copy-Item -LiteralPath (Join-Path $mingw "licenses\$component") -Destination $licenses.FullName -Recurse
 }
 @"
-Qt 6.8.2 (Core, GUI, Network, Widgets and plugins) - LGPLv3
+Qt 6.8.2 (Core, GUI, Network, SQL, OpenGL, OpenGLWidgets, Widgets and plugins) - LGPLv3
 https://download.qt.io/archive/qt/6.8/6.8.2/submodules/
 See gcc/COPYING3.LIB and gcc/COPYING3 for LGPLv3 and GPLv3.
 WinDivert 2.2.2-A - LGPLv3
@@ -85,6 +85,7 @@ Video Sniff Qt6 v$Version (Windows x64 免安装版)
 [System.IO.File]::WriteAllText((Join-Path $stage "USAGE.txt"), $usage, [System.Text.UTF8Encoding]::new($false))
 
 foreach ($file in @("Qt6Core.dll", "Qt6Gui.dll", "Qt6Network.dll", "Qt6Widgets.dll",
+                    "Qt6OpenGL.dll", "Qt6OpenGLWidgets.dll", "Qt6Sql.dll", "sqldrivers\qsqlite.dll",
                     "platforms\qwindows.dll", "imageformats\qico.dll", "libstdc++-6.dll",
                     "libgcc_s_seh-1.dll", "libwinpthread-1.dll")) {
     if (-not (Test-Path -LiteralPath (Join-Path $stage $file) -PathType Leaf)) {

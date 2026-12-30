@@ -406,6 +406,7 @@ void parseHttp(const QByteArray &raw, PacketRecord &rec, PktCount &stats)
     }
 
     QString info;
+    rec.parsedHttp = true;
     const bool response = msg.startLine.startsWith(QLatin1String("HTTP/"));
     if (response) {
         const QString status = httpStartLineStatus(msg.startLine);
