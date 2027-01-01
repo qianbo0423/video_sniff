@@ -6,6 +6,11 @@
 
 **Capture IP camera traffic with a plain English or Chinese command, then double-click a detected stream to play the video.**
 
+## 2027-01-01 update (unreleased)
+
+- **Fix for H.265 playback failures on Windows**: the DX11 player now checks Media Foundation output flags to decide whether the caller or decoder supplies video samples, correcting a call pattern that could cause `0x80070057` (invalid argument). Sample requirements are checked again after output format changes. Failure messages now include output flags and sample allocation mode for diagnosis.
+- **Validation**: the Windows build passes; playback verification with the captured stream is still pending.
+
 ## What's new in 1.1.0
 
 [Download the Windows x64 portable ZIP](https://github.com/qianbo0423/video_sniff/releases/tag/v1.1.0). Extract the entire folder and run `sniff_qt6.exe`. For an offline trial, open a PCAP or PCAPNG file.

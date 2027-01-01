@@ -541,10 +541,22 @@ private:
             if (cancelled && *cancelled)
                 return true;
             ComPtr<IMFSample> allocated;
-            HRESULT hr = m_alloc
-                             ? m_alloc->AllocateSample(&allocated)
-                             : E_FAIL;
-            if (FAILED(hr) || !allocated) {
+            // DXVA decoders can own their output surfaces. In that mode the
+            // MFT requires a null pSample; supplying our allocator's sample
+            // makes ProcessOutput fail with E_INVALIDARG (notably for HEVC).
+            // Query again after stream changes, which can change these flags.
+            MFT_OUTPUT_STREAM_INFO streamInfo{};
+            HRESULT hr = m_mft->GetOutputStreamInfo(0, &streamInfo);
+            if (FAILED(hr)) {
+                *error = QStringLiteral("GetOutputStreamInfo failed (%1)").arg(hrHex(hr));
+                return false;
+            }
+            const bool providesSamples =
+                (streamInfo.dwFlags & (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES
+                                       | MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES)) != 0;
+            if (!providesSamples)
+                hr = m_alloc ? m_alloc->AllocateSample(&allocated) : E_FAIL;
+            if (FAILED(hr) || (!providesSamples && !allocated)) {
                 *error = QCoreApplication::translate("Sniff", "分配 DX11 解码视频采样失败（%1）").arg(hrHex(hr));
                 return false;
             }
@@ -582,7 +594,11 @@ private:
                 continue;
             }
             if (FAILED(hr)) {
-                *error = QCoreApplication::translate("Sniff", "H.264/H.265 解码输出失败（%1）").arg(hrHex(hr));
+                *error = QCoreApplication::translate("Sniff", "H.264/H.265 解码输出失败（%1）").arg(hrHex(hr))
+                         + QStringLiteral(" [output flags=0x%1, sample=%2]")
+                               .arg(streamInfo.dwFlags, 0, 16)
+                               .arg(providesSamples ? QStringLiteral("decoder")
+                                                    : QStringLiteral("caller"));
                 return false;
             }
             if (!result)
